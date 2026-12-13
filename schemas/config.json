@@ -22,7 +22,7 @@
     },
     "contextPlacement": {
       "type": "string",
-      "description": "Where to place the editor context system-reminder relative to your prompt. Use \"prepend\" to put it before your prompt text (default), or \"append\" to put it after so your prompt stays first in transcript views.",
+      "description": "Where to place the editor context system-reminder relative to your prompt. Use \"prepend\" to put it before your prompt text (default), or \"append\" to put it after so your prompt stays first. The context is injected per LLM request and never stored in the transcript.",
       "default": "prepend",
       "enum": [
         "prepend",

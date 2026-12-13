@@ -45,9 +45,11 @@ User selects text in the IDE
 │ Pi prompt lifecycle  (src/pi/context.ts)                 │
 │                                                          │
 │  before_agent_start: snapshots the pending selection.    │
-│  message_end: wraps it in <selected-context>, then       │
-│  places it before or after the prompt based on           │
-│  contextPlacement. attachState = "sent".                 │
+│  context: wraps it in <selected-context> and merges it   │
+│  into each LLM request's last user message; the stored   │
+│  transcript stays pristine, so /tree navigation and      │
+│  forking round-trip only the true prompt. Placement      │
+│  follows contextPlacement. attachState = "sent".         │
 └──────────────────────────────────────────────────────────┘
 ```
 

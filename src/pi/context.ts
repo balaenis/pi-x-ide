@@ -1,6 +1,6 @@
 // ABOUTME: Tracks editor selection state and injects selected IDE context into user prompts.
-// ABOUTME: Wraps Pi prompt lifecycle hooks so context formatting failures stay inside the extension.
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent" with {
+// ABOUTME: Injects per LLM request so stored user messages stay pristine for /tree navigation.
+import type { ContextEvent, ExtensionAPI } from "@earendil-works/pi-coding-agent" with {
   "resolution-mode": "import",
 };
 import { formatEditorContext, SYSTEM_REMINDER_TAG, SELECTED_CONTEXT_MARKER } from "../shared/format.js";
@@ -30,28 +30,54 @@ export function registerContextHandlers(pi: ExtensionAPI, runtime: PiIdeRuntime)
     ),
   );
 
-  // Merge the active editor context into the submitted user prompt rather than
-  // adding a separate extension message.
-  pi.on("message_end", (event, ctx) =>
+  // Merge the active editor context into the last user message of each LLM
+  // request. The stored transcript is never modified, so /tree navigation and
+  // forking only ever round-trip the true user message.
+  pi.on("context", (event, ctx) =>
     runPiBoundary(
-      "Pi message_end",
+      "Pi context",
       runtime,
       () => {
         runtime.ctx = ctx;
         if (!runtime.enabled || !runtime.turnSelection) return;
-        if (event.message.role !== "user") return;
-        if (messageContainsMarker(event.message)) {
+        const message = event.messages.findLast(isUserMessage);
+        if (!message) return;
+        if (messageContainsMarker(message)) {
+          // Legacy sessions stored a context block inside this message; consume
+          // the pending selection instead of stacking another for later calls.
           runtime.turnSelection = undefined;
+          if (runtime.attachState === "pending") {
+            runtime.attachState = "sent";
+            updateIdeUi(runtime, ctx);
+          }
           return;
         }
 
         const text = `${formatEditorContext(runtime.turnSelection)}\n`;
         const placement = readPiConfigContextPlacement({ projectDir: ctx?.cwd ?? runtime.cwd });
-        const message = mergeIntoUserMessage(event.message, text, placement);
-        runtime.attachState = "sent";
+        const messages = event.messages.slice();
+        messages[messages.indexOf(message)] = mergeIntoUserMessage(message, text, placement);
+        if (runtime.attachState === "pending") {
+          runtime.attachState = "sent";
+          updateIdeUi(runtime, ctx);
+        }
+        return { messages };
+      },
+      ctx,
+    ),
+  );
+
+  // The selection snapshot lives for one agent run; every LLM call in the run
+  // re-receives it, and the next run starts from a clean slate.
+  pi.on("agent_end", (_event, ctx) =>
+    runPiBoundary(
+      "Pi agent_end",
+      runtime,
+      () => {
+        runtime.ctx = ctx;
+        if (!runtime.turnSelection) return;
         runtime.turnSelection = undefined;
         updateIdeUi(runtime, ctx);
-        return { message };
       },
       ctx,
     ),
@@ -83,6 +109,12 @@ export function mergeIntoUserMessage<T extends MergeableUserMessage>(
 
 function normalizeUserContent(content: MergeableUserMessage["content"]): UserContentBlock[] {
   return typeof content === "string" ? [{ type: "text", text: content }] : content;
+}
+
+type AgentMessage = ContextEvent["messages"][number];
+
+function isUserMessage(message: AgentMessage): message is Extract<AgentMessage, { role: "user" }> {
+  return message.role === "user";
 }
 
 function messageContainsMarker(message: MergeableUserMessage): boolean {

@@ -81,6 +81,6 @@ export const CONFIG_OPTIONS = {
     default: DEFAULT_CONTEXT_PLACEMENT,
     enum: CONTEXT_PLACEMENT_VALUES,
     description:
-      'Where to place the editor context system-reminder relative to your prompt. Use "prepend" to put it before your prompt text (default), or "append" to put it after so your prompt stays first in transcript views.',
+      'Where to place the editor context system-reminder relative to your prompt. Use "prepend" to put it before your prompt text (default), or "append" to put it after so your prompt stays first. The context is injected per LLM request and never stored in the transcript.',
   },
 } as const satisfies Record<string, ConfigOption>;
