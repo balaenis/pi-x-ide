@@ -81,6 +81,6 @@ export const CONFIG_OPTIONS = {
     default: DEFAULT_CONTEXT_PLACEMENT,
     enum: CONTEXT_PLACEMENT_VALUES,
     description:
-      'Where to place the editor context system-reminder relative to your prompt. Use "prepend" to put it before your prompt text (default), or "append" to put it after so your prompt stays first in transcript views.',
+      'Place the selection before ("prepend") or after ("append") the prompt in model requests. Pi saves this setting with each attachment.',
   },
 } as const satisfies Record<string, ConfigOption>;

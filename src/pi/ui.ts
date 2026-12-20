@@ -297,6 +297,11 @@ function truncateSegments(segments: StatusSegment[], width: number): StatusSegme
 export function buildStatusSegments(runtime: PiIdeRuntime, spinnerFrame = SPINNER_FRAMES[0]): StatusSegment[] {
   if (!runtime.enabled) return [];
 
+  if (runtime.historicalSelection) {
+    return [
+      { text: `${IDE_ICON} ⇡ (historical) ${runtime.historicalSelection.label}`, color: "success", shrink: true },
+    ];
+  }
   switch (runtime.connectionStatus) {
     case "connecting":
       return [{ text: `${IDE_ICON} ${spinnerFrame}`, color: "dim" }];
@@ -369,6 +374,8 @@ function buildConnectedSegments(runtime: PiIdeRuntime): StatusSegment[] {
 
 export function buildWidget(runtime: PiIdeRuntime, cwd?: string): string[] | undefined {
   if (!runtime.enabled || runtime.connectionStatus === "disabled") return undefined;
+  if (runtime.historicalSelection)
+    return [`Historical attachment: ${runtime.historicalSelection.label}`, "Remove with /ide detach"];
   if (
     runtime.connectionStatus !== "connected" &&
     runtime.connectionStatus !== "connecting" &&

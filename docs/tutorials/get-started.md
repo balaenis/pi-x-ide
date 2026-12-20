@@ -99,8 +99,14 @@ message, or select new text between turns to attach fresh context each time.
 When you select text, the VS Code extension broadcasts a `selection_changed`
 notification over a local WebSocket to Pi. Pi caches the latest selection and
 marks it pending. When you press the attach shortcut, Pi inserts the `@file#Lx-Ly`
-mention into your input. When you submit the message, Pi wraps the selected text
-and injects it into the user message before the LLM sees it.
+mention into your input. Pi saves the selection separately in the session.
+For each model request, Pi × IDE adds the saved text to the corresponding
+prompt while that prompt remains in context.
+
+Use `/tree` with an empty editor to edit a previous prompt. The editor shows
+only your text. The `(historical)` marker identifies the pending snapshot.
+Submit to reuse it, select new text to replace it, or run `/ide detach` to
+remove it. The extension does not rewrite older messages with inline context.
 
 For the full mechanism — lock files, host resolution, the Neovim sidecar, and why
 Zed is polled differently — read [How discovery works](../explanation/discovery.md)

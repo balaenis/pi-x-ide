@@ -16,6 +16,7 @@ export function setLatestSelection(
   const key = snapshotKey(snapshot);
   runtime.latestSelection = snapshot;
   if (runtime.latestSelectionKey !== key) {
+    runtime.historicalSelection = undefined;
     runtime.latestSelectionKey = key;
     runtime.attachState = "pending";
   }
@@ -25,7 +26,6 @@ export function setLatestSelection(
 export function clearLatestSelection(runtime: PiIdeRuntime, ctx?: ExtensionContext): void {
   runtime.latestSelection = undefined;
   runtime.latestSelectionKey = undefined;
-  runtime.turnSelection = undefined;
-  runtime.attachState = "idle";
+  if (!runtime.historicalSelection) runtime.attachState = "idle";
   updateIdeUi(runtime, ctx);
 }
