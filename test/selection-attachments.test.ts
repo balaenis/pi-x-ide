@@ -57,6 +57,106 @@ function fixture(sessionManager = SessionManager.inMemory()) {
   return { runtime, emit, submit, request, select, sessionManager, rewind, runPiContext };
 }
 
+void test("warm requests and new attachments avoid full session scans", (t) => {
+  const f = fixture();
+  f.submit("no attachment");
+  const sm = f.sessionManager;
+  const input = { messages: structuredClone(sm.buildSessionProjection().messages) };
+  f.emit("context_with_system", input);
+  const entries = t.mock.method(sm, "getEntries");
+  const branch = t.mock.method(sm, "getBranch");
+  const send = () => f.emit("context_with_system", input) as typeof input | undefined;
+  assert.equal(send(), undefined);
+  sm.appendCustomEntry("other", {});
+  assert.equal(send(), undefined);
+  f.select("delta.ts");
+  f.emit("before_agent_start", { messageType: "user", prompt: "next" });
+  const user = { role: "user" as const, content: "next", timestamp: 42 };
+  sm.appendMessage(user);
+  input.messages.push(user);
+  assert.match(JSON.stringify(send()?.messages), /delta\.ts/);
+  assert.match(JSON.stringify(send()?.messages), /delta\.ts/);
+  assert.equal(entries.mock.callCount(), 0);
+  assert.equal(branch.mock.callCount(), 0);
+});
+
+void test("repeated tree navigation looks up attachments across branches without rescanning the session", (t) => {
+  const f = fixture();
+  f.select("first.ts");
+  const first = f.submit("one");
+  f.request();
+  f.rewind(first);
+  f.select("second.ts");
+  const second = f.submit("two");
+  f.request();
+  const entries = t.mock.method(f.sessionManager, "getEntries");
+  f.rewind(first);
+  assert.match(buildStatusText(f.runtime) ?? "", /first\.ts/);
+  f.rewind(second);
+  assert.match(buildStatusText(f.runtime) ?? "", /second\.ts/);
+  assert.equal(entries.mock.callCount(), 0);
+});
+
+void test("starting a new session discards pending historical attachments", () => {
+  const f = fixture();
+  f.select("previous.ts");
+  const id = f.submit("first");
+  f.request();
+  f.rewind(id);
+  f.sessionManager.newSession();
+  f.emit("session_start", { reason: "new" });
+  f.submit("first");
+  assert.doesNotMatch(f.request()[0], /previous\.ts/);
+});
+
+void test("compaction and context edits only replay attachments in Pi's current projection", () => {
+  const f = fixture();
+  f.select("old.ts");
+  f.submit("discard");
+  f.request();
+  f.select("kept.ts");
+  const kept = f.submit("keep");
+  f.request();
+  f.sessionManager.appendCompaction("summary", kept, 100);
+  f.emit("session_compact");
+  const compacted = f.request();
+  assert.doesNotMatch(compacted.join(""), /old\.ts/);
+  assert.match(compacted.at(-1) ?? "", /kept\.ts/);
+  f.sessionManager.appendContextEdit(kept, { content: "edited" });
+  const edited = f.request().at(-1) ?? "";
+  assert.match(edited, /edited/);
+  assert.match(edited, /kept\.ts/);
+  f.sessionManager.appendContextEdit(kept, null);
+  assert.doesNotMatch(f.request().join(""), /kept\.ts/);
+});
+
+void test("a branch change without a tree event cannot transfer an attachment to an identical prompt", () => {
+  const f = fixture();
+  f.select("only-here.ts");
+  const id = f.submit("same");
+  const original = f.sessionManager.getEntry(id);
+  assert.ok(original?.type === "message" && original.message.role === "user");
+  assert.match(f.request()[0], /only-here/);
+  const leaf = f.sessionManager.getLeafId();
+  assert.ok(leaf);
+  f.sessionManager.resetLeaf();
+  f.sessionManager.appendMessage(structuredClone(original.message));
+  assert.doesNotMatch(f.request()[0], /only-here/);
+  f.sessionManager.branch(leaf);
+  assert.match(f.request()[0], /only-here/);
+});
+
+void test("changed or ambiguous request messages cause no attachment or replacement array", () => {
+  const f = fixture();
+  f.select("original.ts");
+  f.submit("hello");
+  f.request();
+  const [user] = f.sessionManager.buildSessionProjection().messages;
+  assert.equal(f.emit("context_with_system", { messages: [user, user] }), undefined);
+  assert.equal(f.emit("context_with_system", { messages: [{ ...user, content: "other" }] }), undefined);
+  assert.match(f.request()[0], /original\.ts/);
+});
+
 void test("a later system patch preserves the request prefix including the original attachment", async () => {
   const f = fixture();
   f.sessionManager.appendMessage({ role: "system", content: "base", timestamp: 0 });

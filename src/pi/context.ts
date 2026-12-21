@@ -1,12 +1,7 @@
 // ABOUTME: Tracks editor selection state and injects selected IDE context into user prompts.
 // ABOUTME: Wraps Pi prompt lifecycle hooks so context formatting failures stay inside the extension.
 import { isDeepStrictEqual } from "node:util";
-import type {
-  ContextWithSystemEvent,
-  ExtensionAPI,
-  ExtensionContext,
-  SessionEntry,
-} from "@earendil-works/pi-coding-agent" with {
+import type { ContextWithSystemEvent, ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent" with {
   "resolution-mode": "import",
 };
 import {
@@ -17,29 +12,13 @@ import {
 } from "../shared/format.js";
 import { readPiConfigContextPlacement } from "../shared/config.js";
 import { DEFAULT_CONTEXT_PLACEMENT, type ContextPlacement } from "../shared/config-options.js";
+import { AttachmentIndex, entriesSince, type AttachmentMatches } from "./attachment-index.js";
 import { DIAGNOSTIC_CONTEXT_MARKER } from "./diagnostics.js";
 import { runPiBoundary } from "./safety.js";
 import type { PiIdeRuntime, SelectionAttachment } from "./state.js";
 import { updateIdeUi } from "./ui.js";
 
 export { clearLatestSelection, setLatestSelection } from "./selection.js";
-
-const ATTACHMENT_TYPE = "pi-x-ide/selection";
-
-type StoredAttachment = SelectionAttachment & { targetId: string };
-
-function readAttachment(entry: SessionEntry): StoredAttachment | undefined {
-  if (entry.type !== "custom" || entry.customType !== ATTACHMENT_TYPE) return;
-  const data = entry.data as Partial<StoredAttachment> | undefined;
-  if (
-    typeof data?.targetId !== "string" ||
-    typeof data.label !== "string" ||
-    typeof data.block !== "string" ||
-    (data.placement !== "prepend" && data.placement !== "append")
-  )
-    return;
-  return { targetId: data.targetId, label: data.label, block: data.block, placement: data.placement };
-}
 
 function clearHistoricalSelection(runtime: PiIdeRuntime): void {
   runtime.historicalSelection = undefined;
@@ -48,17 +27,14 @@ function clearHistoricalSelection(runtime: PiIdeRuntime): void {
 
 // At message_end Pi has not assigned an ID yet. By request time the initiating
 // user entry is durable, even if more messages followed it.
-function saveAttachment(pi: ExtensionAPI, runtime: PiIdeRuntime, ctx: ExtensionContext): void {
+function saveAttachment(pi: ExtensionAPI, runtime: PiIdeRuntime, ctx: ExtensionContext, index: AttachmentIndex): void {
   const turn = runtime.turnSelection;
   if (!turn) return;
   runtime.turnSelection = undefined;
-  const branch = ctx.sessionManager.getBranch();
-  const previous = turn.afterId === null ? -1 : branch.findIndex((entry) => entry.id === turn.afterId);
-  if (turn.afterId !== null && previous < 0) return;
-  for (const entry of branch.slice(previous + 1)) {
+  for (const entry of entriesSince(ctx.sessionManager, turn.afterId) ?? []) {
     if (entry.type !== "message" || entry.message.role !== "user") continue;
     if (messageContainsMarker(entry.message)) return;
-    pi.appendEntry(ATTACHMENT_TYPE, { ...turn.attachment, targetId: entry.id });
+    index.append(pi, ctx.sessionManager, entry.id, turn.attachment);
     if (runtime.historicalSelection === turn.attachment) clearHistoricalSelection(runtime);
     else if (turn.liveKey && runtime.latestSelectionKey === turn.liveKey) runtime.attachState = "sent";
     updateIdeUi(runtime, ctx);
@@ -66,45 +42,41 @@ function saveAttachment(pi: ExtensionAPI, runtime: PiIdeRuntime, ctx: ExtensionC
   }
 }
 
-function projectAttachments(event: ContextWithSystemEvent, ctx: ExtensionContext) {
-  const { entries } = ctx.sessionManager.buildSessionProjection();
-  const attachments = new Map<string, SelectionAttachment>();
-  for (const { sourceEntry } of entries) {
-    const data = readAttachment(sourceEntry);
-    if (data) attachments.set(data.targetId, data);
-  }
-  if (!attachments.size) return;
-
-  // The request contains clones without IDs. Skip ambiguous timestamps and
-  // messages removed or rewritten by another extension.
-  const messages = event.messages.slice();
-  const users = new Map<number, number>();
-  messages.forEach((message, index) => {
-    if (message.role !== "user") return;
-    users.set(message.timestamp, users.has(message.timestamp) ? -1 : index);
+function projectAttachments(event: ContextWithSystemEvent, matches: AttachmentMatches) {
+  if (!matches.size) return;
+  const indices = new Map<number, number>();
+  event.messages.forEach((message, index) => {
+    if (message.role !== "user" || !matches.has(message.timestamp)) return;
+    const key = message.timestamp;
+    indices.set(key, indices.has(key) ? -1 : index);
   });
-  for (const {
-    sourceEntry,
-    messages: [original],
-  } of entries) {
-    const attachment = attachments.get(sourceEntry.id);
-    if (!attachment || original?.role !== "user") continue;
-    const index = users.get(original.timestamp);
-    if (index === undefined || index < 0) continue;
-    const message = messages[index];
+  let messages: ContextWithSystemEvent["messages"] | undefined;
+  for (const [key, index] of indices) {
+    const match = matches.get(key);
+    if (!match || index < 0) continue;
+    const message = event.messages[index];
     if (
       message.role !== "user" ||
-      !isDeepStrictEqual(message.content, original.content) ||
+      !isDeepStrictEqual(message.content, match.original.content) ||
       messageContainsMarker(message)
     )
       continue;
-    messages[index] = mergeIntoUserMessage(message, attachment.block, attachment.placement);
+    messages ??= event.messages.slice();
+    messages[index] = mergeIntoUserMessage(message, match.attachment.block, match.attachment.placement);
   }
-  return { messages };
+  return messages ? { messages } : undefined;
 }
 
 export function registerContextHandlers(pi: ExtensionAPI, runtime: PiIdeRuntime): void {
-  let restoring: StoredAttachment | undefined;
+  let index = new AttachmentIndex();
+  let restoring: SelectionAttachment | undefined;
+  pi.on("session_start", () => {
+    index = new AttachmentIndex();
+    restoring = undefined;
+    runtime.turnSelection = undefined;
+    if (runtime.historicalSelection) clearHistoricalSelection(runtime);
+  });
+  pi.on("session_compact", () => index.invalidate());
   pi.on("session_before_tree", (event, ctx) =>
     runPiBoundary(
       "Pi session_before_tree",
@@ -114,13 +86,7 @@ export function registerContextHandlers(pi: ExtensionAPI, runtime: PiIdeRuntime)
         if (!runtime.enabled) return;
         const target = ctx.sessionManager.getEntry(event.preparation.targetId);
         if (target?.type !== "message" || target.message.role !== "user") return;
-        for (const entry of ctx.sessionManager.getEntries()) {
-          const data = readAttachment(entry);
-          if (data?.targetId === target.id) {
-            restoring = data;
-            break;
-          }
-        }
+        restoring = index.historical(ctx.sessionManager, target.id);
       },
       ctx,
     ),
@@ -130,6 +96,7 @@ export function registerContextHandlers(pi: ExtensionAPI, runtime: PiIdeRuntime)
       "Pi session_tree",
       runtime,
       () => {
+        index.invalidate();
         const history = restoring;
         restoring = undefined;
         if (runtime.historicalSelection) clearHistoricalSelection(runtime);
@@ -182,8 +149,8 @@ export function registerContextHandlers(pi: ExtensionAPI, runtime: PiIdeRuntime)
       () => {
         runtime.ctx = ctx;
         if (!runtime.enabled) return;
-        saveAttachment(pi, runtime, ctx);
-        return projectAttachments(event, ctx);
+        saveAttachment(pi, runtime, ctx, index);
+        return projectAttachments(event, index.current(ctx.sessionManager));
       },
       ctx,
     ),
