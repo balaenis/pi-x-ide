@@ -125,6 +125,7 @@ export function disconnect(
   if (disabled) {
     runtime.latestSelection = undefined;
     runtime.latestSelectionKey = undefined;
+    runtime.historicalSelection = undefined;
     runtime.turnSelection = undefined;
     runtime.attachState = "idle";
   }
@@ -470,6 +471,8 @@ function scheduleIdeReconnect(runtime: PiIdeRuntime): void {
 }
 
 function handleAtMentioned(runtime: PiIdeRuntime, params: AtMentionedParams): void {
+  runtime.historicalSelection = undefined;
+  runtime.attachState = "pending";
   setLatestSelection(runtime, params);
   const ctx = runtime.ctx;
   if (!ctx?.hasUI) return;

@@ -10,6 +10,7 @@ Pi × IDE 在 Pi TUI 中注册 `/ide` 命令族，用于管理 IDE 连接。
 | `/ide auto`     | 重新按 cwd 自动匹配，匹配成功时连接。               |
 | `/ide off`      | 断开并关闭自动上下文附加。                          |
 | `/ide attach`   | 手动把最新选区范围插入输入框。                      |
+| `/ide detach`   | 移除待发送的附件，不影响已发送的附件。              |
 | `/ide install`  | 通过支持的 IDE CLI 安装或更新 `balaenis.pi-x-ide`。 |
 | `/ide settings` | 打开 IDE 设置（`Display`、`AutoInstall` 等）。      |
 

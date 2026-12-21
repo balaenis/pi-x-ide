@@ -77,7 +77,9 @@ Pi 加载 `pi-x-ide` 并查找 IDE 连接。当终端工作目录位于某个 ID
 
 ## 刚才发生了什么
 
-当你选中文本时，VS Code 扩展会通过本地 WebSocket 向 Pi 广播一条 `selection_changed` 通知。Pi 缓存最新选区并标记为 pending。按下附加快捷键时，Pi 把 `@file#Lx-Ly` mention 插入输入框。提交消息时，Pi 把选中文本包装后注入用户消息，再交给 LLM。
+当你选中文本时，VS Code 扩展会通过本地 WebSocket 向 Pi 广播一条 `selection_changed` 通知。Pi 缓存最新选区并标记为 pending。按下附加快捷键时，Pi 把 `@file#Lx-Ly` mention 插入输入框。Pi 会把选区单独存入会话。只要原消息仍在上下文中，Pi × IDE 就会在每次模型请求中将保存的选区附加到对应消息上。
+
+在输入框为空时用 `/tree` 回到之前的提问。输入框只显示原文，`(historical)` 表示原选区快照待发送。直接提交可复用快照，重新选择文本可替换快照，运行 `/ide detach` 可移除附件。扩展不会改写已经包含内联上下文的旧消息。
 
 完整机制 - lock file、host 解析、Neovim sidecar，以及为什么 Zed 用轮询 - 见 [发现机制](../explanation/discovery.md) 和 [架构](../explanation/architecture.md)。
 

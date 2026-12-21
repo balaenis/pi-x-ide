@@ -39,9 +39,9 @@ Zed 是例外：它没有插件，Pi 直接读取 Zed 的本地状态数据库�
 │ Pi prompt 生命周期  (src/pi/context.ts)                  │
 │                                                          │
 │  before_agent_start：快照 pending 的选区。               │
-│  message_end：包装进 <selected-context>，再根据           │
-│  contextPlacement 放在 prompt 前面或后面。               │
-│  attachState = "sent"。                                  │
+│  context_with_system：按用户消息 ID 保存附件。           │
+│  仅将当前分支中有效的附件合并到请求副本中，              │
+│  保持系统消息与工具更新的原有顺序。                      │
 └──────────────────────────────────────────────────────────┘
 ```
 

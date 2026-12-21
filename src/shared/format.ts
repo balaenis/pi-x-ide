@@ -1,6 +1,7 @@
 import type { EditorSelectionSnapshot, SelectionRange } from "./protocol.js";
 import { toRelativeDisplayPath } from "./paths.js";
 
+const MAX_CONTEXT_CHARS = 24_000;
 export const SYSTEM_REMINDER_TAG = "system-reminder";
 export const SELECTED_CONTEXT_MARKER = "selected-context";
 
@@ -62,7 +63,7 @@ export function snapshotKey(snapshot: EditorSelectionSnapshot): string {
     ranges: snapshot.ranges.map((range) => ({
       start: range.selection.start,
       end: range.selection.end,
-      textLength: range.text.length,
+      text: range.text.slice(0, MAX_CONTEXT_CHARS),
     })),
   });
 }
@@ -72,7 +73,7 @@ export function formatEditorContext(
   options: { maxChars?: number; env?: NodeJS.ProcessEnv } = {},
 ): string {
   const filePath = toRelativeDisplayPath(snapshot.filePath, undefined, undefined, options.env);
-  const maxChars = options.maxChars ?? 24_000;
+  const maxChars = options.maxChars ?? MAX_CONTEXT_CHARS;
 
   if (snapshot.ranges.length === 0) {
     return `<${SYSTEM_REMINDER_TAG}><${SELECTED_CONTEXT_MARKER}>

@@ -45,9 +45,9 @@ User selects text in the IDE
 │ Pi prompt lifecycle  (src/pi/context.ts)                 │
 │                                                          │
 │  before_agent_start: snapshots the pending selection.    │
-│  message_end: wraps it in <selected-context>, then       │
-│  places it before or after the prompt based on           │
-│  contextPlacement. attachState = "sent".                 │
+│  context_with_system: save attachments by message ID.    │
+│  Merge them into request copies on the active branch.    │
+│  Keep system and tool updates in their original order.   │
 └──────────────────────────────────────────────────────────┘
 ```
 

@@ -3,6 +3,7 @@
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent" with { "resolution-mode": "import" };
 import type { RuntimeFiber } from "effect/Fiber";
 import type { AttachState, EditorSelectionSnapshot, LockFileCandidate } from "../shared/protocol.js";
+import type { ContextPlacement } from "../shared/config-options.js";
 import type { IdeConnection } from "./connection.js";
 
 /** Contained failure held until a Pi UI context can deliver it. */
@@ -10,6 +11,12 @@ export type PendingExtensionError = {
   scope: string;
   error: unknown;
 };
+
+export interface SelectionAttachment {
+  label: string;
+  block: string;
+  placement: ContextPlacement;
+}
 
 export interface PiIdeRuntime {
   ctx?: ExtensionContext;
@@ -24,7 +31,8 @@ export interface PiIdeRuntime {
   latestSelection?: EditorSelectionSnapshot;
   latestSelectionKey?: string;
   attachState: AttachState;
-  turnSelection?: EditorSelectionSnapshot;
+  historicalSelection?: SelectionAttachment;
+  turnSelection?: { afterId: string | null; attachment: SelectionAttachment; liveKey?: string };
   reconnectFiber?: RuntimeFiber<void, never>;
   reconnectAttempts: number;
   reconnectCandidateKey?: string;

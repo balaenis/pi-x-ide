@@ -138,7 +138,7 @@ void test("/ide disconnect awaits the async action before completing", async () 
   assert.equal(handlerDone, true);
 });
 
-void test("/ide install completion and handler are wired", async () => {
+void test("/ide install and detach commands are wired", async () => {
   type RegisteredCommand = {
     getArgumentCompletions: (argumentPrefix: string) => { value: string; label: string; description: string }[] | null;
     handler: (args: string, ctx: ExtensionCommandContext) => Promise<void>;
@@ -147,6 +147,7 @@ void test("/ide install completion and handler are wired", async () => {
   let registered: RegisteredCommand | undefined;
   let shortcut: string | undefined;
   let installCalled = false;
+  const runtime = createRuntime();
   const pi = {
     registerCommand: (_name: string, command: RegisteredCommand) => {
       registered = command;
@@ -158,7 +159,7 @@ void test("/ide install completion and handler are wired", async () => {
 
   registerIdeCommand(
     pi,
-    createRuntime(),
+    runtime,
     {
       refreshCandidates: () => Promise.resolve([]),
       connectAuto: () => Promise.resolve(),
@@ -178,6 +179,11 @@ void test("/ide install completion and handler are wired", async () => {
 
   await registered.handler("install", createCommandContext());
   assert.equal(installCalled, true);
+  runtime.historicalSelection = { label: "a.ts", block: "context", placement: "append" };
+  runtime.attachState = "pending";
+  await registered.handler("detach", createCommandContext());
+  assert.equal(runtime.historicalSelection, undefined);
+  assert.equal(runtime.attachState, "idle");
 });
 
 function createCandidate(overrides: Partial<IdeInstallCandidate> = {}): IdeInstallCandidate {

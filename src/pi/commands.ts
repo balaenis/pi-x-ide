@@ -65,6 +65,7 @@ export function registerIdeCommand(
         { value: "auto", label: "auto", description: "Auto-connect to the most recent IDE" },
         { value: "off", label: "off", description: "Disable IDE integration" },
         { value: "attach", label: "attach", description: "Attach latest IDE selection to the prompt" },
+        { value: "detach", label: "detach", description: "Remove the pending IDE attachment" },
         { value: "install", label: "install", description: "Install or update the IDE extension" },
         { value: "settings", label: "settings", description: "Open IDE settings (Display, AutoInstall, ...)" },
       ];
@@ -98,6 +99,12 @@ export function registerIdeCommand(
             case "attach":
               attachLatest(runtime, ctx);
               return;
+            case "detach":
+              runtime.historicalSelection = undefined;
+              runtime.attachState = "idle";
+              updateIdeUi(runtime, ctx);
+              ctx.ui.notify("Pending IDE attachment cleared.", "info");
+              return;
             case "install":
               await actions.installExtension(ctx);
               return;
@@ -108,7 +115,7 @@ export function registerIdeCommand(
               return;
             }
             default:
-              ctx.ui.notify("Usage: /ide [status|list|auto|off|attach|install|settings]", "warning");
+              ctx.ui.notify("Usage: /ide [status|list|auto|off|attach|detach|install|settings]", "warning");
           }
         },
         ctx,
@@ -182,6 +189,7 @@ function attachLatest(runtime: PiIdeRuntime, ctx: ExtensionContext): void {
   }
   const mention = formatRangeMention(runtime.latestSelection, { cwd: ctx.cwd });
   ctx.ui.pasteToEditor(mention + "\n");
+  runtime.historicalSelection = undefined;
   runtime.attachState = "pending";
   updateIdeUi(runtime, ctx);
   ctx.ui.notify(`Attached ${mention}`, "info");

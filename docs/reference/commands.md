@@ -11,6 +11,7 @@ connections.
 | `/ide auto`     | Re-attempt automatic matching by `cwd` and connect when matched.   |
 | `/ide off`      | Disconnect and disable automatic context attachment.               |
 | `/ide attach`   | Manually insert the latest selection range into the input box.     |
+| `/ide detach`   | Remove the pending attachment. Keep previously sent attachments.   |
 | `/ide install`  | Install or update `balaenis.pi-x-ide` through a supported IDE CLI. |
 | `/ide settings` | Open IDE settings (`Display`, `AutoInstall`, …).                   |
 
