@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.21.0](https://github.com/balaenis/pi-x-ide/compare/v1.20.2...v1.21.0) (2026-12-21)
+
+
+### Features
+
+* **pi:** keep IDE selections separate from user prompts ([1143931](https://github.com/balaenis/pi-x-ide/commit/114393131a26d29aa2ae585cbb5ec2caae518357)), refs [#59](https://github.com/balaenis/pi-x-ide/issues/59)
+* **pi:** persist IDE selections separately from user prompts ([3af92cd](https://github.com/balaenis/pi-x-ide/commit/3af92cd86649828511fcd01e98355c549332360c)), refs [#59](https://github.com/balaenis/pi-x-ide/issues/59)
+
+
+### Performance Improvements
+
+* **context:** index selection attachments ([003b590](https://github.com/balaenis/pi-x-ide/commit/003b59092f4acf5572254abe5ac9a1284904a286))
+
 ## [1.20.2](https://github.com/balaenis/pi-x-ide/compare/v1.20.1...v1.20.2) (2026-11-27)
 
 
