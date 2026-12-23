@@ -32,3 +32,4 @@ export type {
   SelectionClearedParams,
   SelectionChangedParams,
 } from "../shared/protocol.js";
+export { normalizePathForComparison } from "../shared/paths.js";

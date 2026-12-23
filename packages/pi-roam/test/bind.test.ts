@@ -18,7 +18,7 @@ import {
 	testServer,
 	within,
 } from "@earendil-works/pi-roam/v1/testing";
-import { IdeControl } from "../contract.ts";
+import { IdeControl, SelectionSnapshot } from "../contract.ts";
 import { IdeWebSocketServer } from "../generated/ide-server.mjs";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
@@ -50,18 +50,20 @@ it("offers one authorized selection to the bound conversation and nobody else", 
 
 	const { main, folder } = await readMain(maker, session);
 	await startIde(folder);
-	await hold(maker, session, async (held) => {
-		await held.bind({ conversation: main });
+	await hold(maker, session, main, async (held) => {
+		await held.bind();
 		await held.seen("const value = 1;");
 		assert.equal(await held.conversationNow(), main);
-		await assert.rejects(held.bind({ conversation: "missing-conversation" }), /not in this session/);
-		assert.equal(await held.selectionNow(), null);
+		await hold(maker, session, "missing-conversation", async (missing) => {
+			await assert.rejects(missing.bind(), /not in this session/);
+			assert.equal(await missing.selectionNow(), null);
+		});
 		await held.unbind();
 		assert.equal(await held.statusNow("disconnected"), "disconnected");
 	});
 
-	await hold(ben, session, async (outsider) => {
-		await assert.rejects(outsider.bind({ conversation: main }), /not let in|may not use this device/);
+	await hold(ben, session, main, async (outsider) => {
+		await assert.rejects(outsider.bind(), /not let in|may not use this device/);
 		assert.equal(await outsider.selectionNow(), null);
 	});
 });
@@ -73,26 +75,191 @@ it("binds a shared session for a member who can use this device, then drops the 
 	assert.equal(info.privateWorkspace, false);
 	const { main, folder } = await readMain(maker, session);
 	await startIde(folder);
-	await hold(maker, session, async (held) => {
-		await held.bind({ conversation: main });
+	await hold(maker, session, main, async (held) => {
+		await held.bind();
 		await held.seen("const value = 1;");
 
 		const ben = await person(server, { name: "Ben" }, context);
 		await grant(maker, session, ben.person, "viewer");
-		await hold(ben, session, async (member) => {
-			await assert.rejects(member.bind({ conversation: main }), /may not use this device|not let in/);
+		await hold(ben, session, main, async (member) => {
+			await assert.rejects(member.bind(), /may not use this device|not let in/);
 			assert.equal(await member.selectionNow(), null);
 		});
 
 		await grant(maker, session, ben.person, "none");
-		await hold(ben, session, async (member) => {
-			await assert.rejects(member.bind({ conversation: main }), /not let in|not present|may not use this device/);
+		await hold(ben, session, main, async (member) => {
+			await assert.rejects(member.bind(), /not let in|not present|may not use this device/);
 		});
 
 		await moveMain(maker, session, main);
-		await assert.rejects(held.bind({ conversation: main }), /not on this device/);
+		await held.empty();
+		await assert.rejects(held.bind(), /not on this device/);
 		assert.equal(await held.selectionNow(), null);
 		assert.equal(await held.statusNow("disconnected"), "disconnected");
+	});
+});
+
+it("gives the bound selection only to that session's worker, without text on a later check", async () => {
+	const maker = await owner(server, context);
+	const session = await makeSession(maker, false);
+	const other = await makeSession(maker, false);
+	const { main, folder } = await readMain(maker, session);
+	await startIde(folder);
+	await hold(maker, session, main, async (held) => {
+		await held.bind();
+		await held.seen("const value = 1;");
+		const first = selected(
+			await askWorker(session, (snap, ctx) => snap.capture({ conversation: main, person: maker.person }, ctx)),
+		);
+		assert.equal(first.text, "const value = 1;");
+		assert.deepEqual(
+			await askWorker(session, (snap, ctx) =>
+				snap.held({ conversation: main, person: maker.person, generation: first.generation }, ctx),
+			),
+			{ kind: "held" },
+		);
+
+		ide?.broadcast({
+			jsonrpc: "2.0",
+			method: "selection_changed",
+			params: {
+				source: "vscode",
+				filePath: join(folder, "src", "next.ts"),
+				workspaceFolder: folder,
+				ranges: [
+					{
+						text: "const next = 2;",
+						selection: { start: { line: 2, character: 0 }, end: { line: 2, character: 15 } },
+					},
+				],
+			},
+		});
+		await held.seen("const next = 2;");
+		const second = selected(
+			await askWorker(session, (snap, ctx) => snap.capture({ conversation: main, person: maker.person }, ctx)),
+		);
+		assert.equal(second.text, "const next = 2;");
+		assert.equal(second.generation, first.generation);
+
+		ide?.broadcast({
+			jsonrpc: "2.0",
+			method: "selection_cleared",
+			params: { source: "vscode", reason: "no-active-editor" },
+		});
+		await held.empty();
+		assert.deepEqual(
+			await askWorker(session, (snap, ctx) => snap.capture({ conversation: main, person: maker.person }, ctx)),
+			{
+				kind: "empty",
+				generation: first.generation,
+			},
+		);
+		assert.deepEqual(
+			await askWorker(session, (snap, ctx) =>
+				snap.held({ conversation: main, person: maker.person, generation: first.generation }, ctx),
+			),
+			{ kind: "held" },
+		);
+		assert.deepEqual(
+			await askWorker(session, (snap, ctx) =>
+				snap.capture({ conversation: "other-conversation", person: maker.person }, ctx),
+			),
+			{
+				kind: "absent",
+			},
+		);
+		assert.deepEqual(
+			await askWorker(other, (snap, ctx) => snap.capture({ conversation: main, person: maker.person }, ctx)),
+			{
+				kind: "absent",
+			},
+		);
+
+		await held.unbind();
+		assert.deepEqual(
+			await askWorker(session, (snap, ctx) => snap.capture({ conversation: main, person: maker.person }, ctx)),
+			{
+				kind: "absent",
+			},
+		);
+		assert.deepEqual(
+			await askWorker(session, (snap, ctx) =>
+				snap.held({ conversation: main, person: maker.person, generation: first.generation }, ctx),
+			),
+			{ kind: "revoked" },
+		);
+
+		await held.bind();
+		await held.seen("const value = 1;");
+		const rebound = selected(
+			await askWorker(session, (snap, ctx) => snap.capture({ conversation: main, person: maker.person }, ctx)),
+		);
+		assert.equal(rebound.text, "const value = 1;");
+		assert.ok(rebound.generation > first.generation);
+		assert.deepEqual(
+			await askWorker(session, (snap, ctx) =>
+				snap.held({ conversation: main, person: maker.person, generation: first.generation }, ctx),
+			),
+			{ kind: "revoked" },
+		);
+	});
+
+	await server.host.root(
+		async (ctx) => {
+			await assert.rejects(ctx.get(SelectionSnapshot, {}), /worker only/);
+		},
+		context,
+		{ principal: maker },
+	);
+});
+
+it("only returns the author’s own selection in private and shared sessions", async () => {
+	const maker = await owner(server, context);
+	const ben = await person(server, { name: "Ben" }, context);
+	const session = await makeSession(maker, false);
+	const shared = await makeSession(maker, true);
+	const own = await readMain(maker, session);
+	const sharedMain = await readMain(maker, shared);
+	await startIde(own.folder);
+	await hold(maker, session, own.main, async (held) => {
+		await held.bind();
+		await held.seen("const value = 1;");
+		assert.deepEqual(
+			await askWorker(session, (snap, ctx) => snap.capture({ conversation: own.main, person: ben.person }, ctx)),
+			{ kind: "absent" },
+		);
+		assert.deepEqual(
+			await askWorker(session, (snap, ctx) =>
+				snap.held({ conversation: own.main, person: ben.person, generation: 1 }, ctx),
+			),
+			{ kind: "revoked" },
+		);
+	});
+	await ide?.stop();
+	ide = undefined;
+	await startIde(sharedMain.folder);
+	await hold(maker, shared, sharedMain.main, async (held) => {
+		await held.bind();
+		await held.seen("const value = 1;");
+		const snapshot = selected(
+			await askWorker(shared, (snap, ctx) =>
+				snap.capture({ conversation: sharedMain.main, person: maker.person }, ctx),
+			),
+		);
+		assert.equal(snapshot.text, "const value = 1;");
+		await grant(maker, shared, ben.person, "editor");
+		assert.deepEqual(
+			await askWorker(shared, (snap, ctx) =>
+				snap.capture({ conversation: sharedMain.main, person: ben.person }, ctx),
+			),
+			{ kind: "absent" },
+		);
+		assert.deepEqual(
+			await askWorker(shared, (snap, ctx) =>
+				snap.held({ conversation: sharedMain.main, person: ben.person, generation: snapshot.generation }, ctx),
+			),
+			{ kind: "revoked" },
+		);
 	});
 });
 
@@ -237,7 +404,7 @@ async function startIde(folder: string) {
 }
 
 type Control = {
-	bind(input: { conversation: string }, ctx: object): Promise<null>;
+	bind(input: Record<string, never>, ctx: object): Promise<null>;
 	unbind(input: Record<string, never>, ctx: object): Promise<null>;
 	release(): void;
 	selection: Parameters<typeof until>[0];
@@ -246,21 +413,22 @@ type Control = {
 };
 
 type Held = {
-	bind(input: { conversation: string }): Promise<unknown>;
+	bind(): Promise<unknown>;
 	unbind(): Promise<unknown>;
 	seen(text: string): Promise<unknown>;
+	empty(): Promise<unknown>;
 	selectionNow(): Promise<unknown>;
 	statusNow(wanted?: string): Promise<unknown>;
 	conversationNow(): Promise<unknown>;
 };
 
-function hold(maker: PagePerson, session: SessionId, run: (held: Held) => Promise<void>) {
+function hold(maker: PagePerson, session: SessionId, conversation: string, run: (held: Held) => Promise<void>) {
 	return server.host.root(
 		async (ctx) => {
-			const held = (await ctx.get(IdeControl, { session })) as Control;
+			const held = (await ctx.get(IdeControl, { session, conversation })) as Control;
 			try {
 				await run({
-					bind: (input) => held.bind(input, ctx),
+					bind: () => held.bind({}, ctx),
 					unbind: () => held.unbind({}, ctx),
 					seen: (text) =>
 						until(
@@ -268,6 +436,7 @@ function hold(maker: PagePerson, session: SessionId, run: (held: Held) => Promis
 							(value) => (value as { text?: string } | null)?.text === text,
 							within("authorized selection", context),
 						),
+					empty: () => until(held.selection, (value) => value === null, within("cleared selection", context)),
 					selectionNow: () => until(held.selection, (value) => value !== undefined, context),
 					statusNow: (wanted?: string) =>
 						until(
@@ -283,5 +452,55 @@ function hold(maker: PagePerson, session: SessionId, run: (held: Held) => Promis
 		},
 		context,
 		{ principal: maker },
+	);
+}
+
+function selected(value: { kind: string; generation?: number; selection?: { text: string } }): {
+	generation: number;
+	text: string;
+} {
+	assert.equal(value.kind, "selection");
+	assert.equal(typeof value.generation, "number");
+	assert.ok(value.selection);
+	return { generation: value.generation ?? 0, text: value.selection.text };
+}
+
+function askWorker(
+	session: SessionId,
+	run: (
+		snap: {
+			capture(
+				input: { conversation: string; person: string },
+				ctx: object,
+			): Promise<{ kind: string; generation?: number; selection?: { text: string } }>;
+			held(
+				input: { conversation: string; person: string; generation: number },
+				ctx: object,
+			): Promise<{ kind: string }>;
+		},
+		ctx: object,
+	) => Promise<{ kind: string; generation?: number; selection?: { text: string } }>,
+) {
+	return server.host.root(
+		async (ctx) => {
+			const snap = (await ctx.get(SelectionSnapshot, {})) as {
+				capture(
+					input: { conversation: string; person: string },
+					ctx: object,
+				): Promise<{ kind: string; generation?: number; selection?: { text: string } }>;
+				held(
+					input: { conversation: string; person: string; generation: number },
+					ctx: object,
+				): Promise<{ kind: string }>;
+				release(): void;
+			};
+			try {
+				return await run(snap, ctx);
+			} finally {
+				snap.release();
+			}
+		},
+		context,
+		{ principal: { kind: "worker", session } },
 	);
 }

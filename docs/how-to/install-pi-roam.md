@@ -18,38 +18,38 @@ source tree.
 
 `mise run build` runs the same script after the CLI compile.
 
-## What you can do today
+## Connect an IDE before the first message
 
-The composer footer shows a TextSelect icon next to the context stats.
-It does not open a socket when the plugin loads, and it does not send a chat
-message.
+1. Open a project. Click the IDE icon in the composer footer.
+2. Select the local IDE for the project's saved default folder. Select code in
+   that IDE. Hover over the icon to check the file and line range. The icon
+   shows a count for multiple lines.
+3. Start a private or shared session in that folder. Send your question. You do not
+   need to connect again. You can also connect from an existing session.
 
-Click the status to open the list of local IDEs for the current conversation.
-The server checks that you are let in, that the conversation is on this device,
-and that you may use this device. It returns the IDE name and the workspace
-path. It does not return the token, host, or port. Click a row to connect. Click the connected
-row to disconnect. The icon is dim when disconnected and gray when connected.
-A selection highlights the icon. Only multi-line selections show a count.
-Hover shows the file and the line range. The status does not show or insert the
-selection text.
-
-On a project start screen, before you send a message, the same control lists
-IDEs for that project's saved default folder. It does not follow a temporary
-Change folder choice.
-Click a row to preview the live selection. The preview shows the file and the
-line range. It does not show the selection text, and it does not insert text
-into the draft. A failed or cancelled send that stays on that screen does not
-create a session. When you leave the screen, the preview ends. A new session
-does not keep the connection. Open the list in the session and connect again.
-
-Auto-attach is not available. A person who is not let in, or who may not use
-this device, gets no IDE list and no selection.
+All your tabs and sessions on the same machine with the same working folder
+use one connection. Leaving the page does not disconnect it. To switch IDEs,
+select a different row. To disconnect, click the connected row. Both actions
+apply to all your sessions in that folder. A server restart clears connections.
 
 ## Privacy
 
-The adapter must not write the IDE token or the selection text to logs or to
-saved plugin state. A selection is text you selected. It is not an instruction
-to the agent.
+The server checks the message author's access to the session and device.
+It uses the conversation's actual working folder. It does not use a parent
+folder's connection. Each message uses only its author's IDE connection.
+**In a shared session, other participants can see code the model quotes in a reply.**
+Clear the selection or disconnect before you send sensitive material.
+
+For each message, including the first, the adapter reads the selection at the
+first model request, not when you click Send. For a queued message, this can
+be later. The model gets one extra text block if you have a selection. The
+adapter does not change the draft or the stored message. A model response
+can quote the code. Clear the selection or disconnect before sending if you
+do not want the model to receive it.
+
+Retries and tool calls in the same run use the same selection or no selection
+if the first request had none. Switching IDEs, disconnecting, or losing access
+invalidates the snapshot. The next message reads the current selection.
 
 ## Removal
 
@@ -59,12 +59,9 @@ package.
 
 ## Limits
 
-- The preview does not attach the selection to a sent message. There is no
-  host event that tells the plugin the message was accepted. The start-screen
-  preview also does not attach code to the first message.
-- The start-screen preview uses the saved project default folder only. It does
-  not follow a temporary Change folder override. It ends when that screen ends.
-  It does not move to the new session by itself.
+- The start screen lists IDEs for the saved project default only. A temporary
+  **Change folder** choice does not update that preview. The new session uses
+  only a connection for its actual working folder.
 - A remote IDE host is out of scope. A project whose default folder is not on
   this device has no IDE list.
 - The CLI `/ide` command, the TUI shortcut, Zed, and diagnostics stay on the

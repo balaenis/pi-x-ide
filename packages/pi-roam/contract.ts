@@ -1,13 +1,15 @@
-// The IDE control a private session's composer reads. Data only: both facets may import it.
+// The IDE control a session's composer reads. Data only: both facets may import it.
 
 import {
 	arr,
 	bool,
 	int,
+	lit,
 	method,
 	nul,
 	obj,
 	oneOf,
+	PersonId,
 	Server,
 	SessionId,
 	type Static,
@@ -28,15 +30,15 @@ export type IdeConnectionStatus = Static<typeof IdeConnectionStatus>;
  * `status` starts disconnected.
  */
 export const IdeControl = piXIdePlugin.remote("control", {
-	version: 1,
-	params: { session: SessionId },
+	version: 2,
+	params: { session: SessionId, conversation: str() },
 	hostAddress: () => Server(),
 	admission: obj({}),
 	state: {
 		status: IdeConnectionStatus,
 		enabled: bool(),
 		autoAttach: bool(),
-		/** The bound conversation. `null` until an explicit bind. */
+		/** The conversation whose directory this control observes. */
 		conversation: union([str(), nul()]),
 		selection: union([
 			obj({
@@ -50,12 +52,12 @@ export const IdeControl = piXIdePlugin.remote("control", {
 	},
 	methods: {
 		/** Binds one conversation after the server checks the caller, the place, and this device. */
-		bind: method(obj({ conversation: str() }), nul()),
+		bind: method(obj({}), nul()),
 		/** Connects one listed IDE. The page sends an id, never a path, host, or token. */
-		connect: method(obj({ conversation: str(), ide: str() }), nul()),
+		connect: method(obj({ ide: str() }), nul()),
 		/** Lists IDEs the server authorizes for this conversation. No token is included. */
 		list: method(
-			obj({ conversation: str() }),
+			obj({}),
 			arr(
 				obj({
 					id: str(),
@@ -66,7 +68,7 @@ export const IdeControl = piXIdePlugin.remote("control", {
 				}),
 			),
 		),
-		/** Drops the binding and the IDE socket. */
+		/** Disconnects the IDE for this person and directory. */
 		unbind: method(obj({}), nul()),
 	},
 });
@@ -112,9 +114,47 @@ export const ProjectIdeControl = piXIdePlugin.remote(
 			),
 			/** Connects one listed IDE. The page sends an id, never a path, host, or token. */
 			connect: method(obj({ ide: str() }), nul()),
-			/** Drops this draft's IDE socket. */
+			/** Disconnects the IDE for this person and directory. */
 			unbind: method(obj({}), nul()),
 		},
 	},
 	{ linger: false },
 );
+
+const SnapshotSelection = obj({
+	path: str({ min: 1, max: 4_000 }),
+	text: str({ max: 24_000 }),
+	startLine: int({ min: 1 }),
+	endLine: int({ min: 1 }),
+});
+
+/**
+ * What the session's worker may learn about the bound IDE.
+ * A later check (`held`) returns no selection text.
+ */
+export const SelectionSnapshot = piXIdePlugin.remote("snapshot", {
+	version: 1,
+	params: {},
+	hostAddress: () => Server(),
+	admission: obj({ session: SessionId }),
+	methods: {
+		/** The selection at this moment, or its absence. The session comes from the worker, not from the arguments. */
+		capture: method(
+			obj({ conversation: str({ min: 1, max: 200 }), person: PersonId }),
+			union([
+				obj({ kind: lit("selection"), generation: int({ min: 1 }), selection: SnapshotSelection }),
+				obj({ kind: lit("empty"), generation: int({ min: 1 }) }),
+				obj({ kind: lit("absent") }),
+			]),
+		),
+		/** Whether generation `generation` is still the authorized binding. No selection text. */
+		held: method(
+			obj({
+				conversation: str({ min: 1, max: 200 }),
+				person: PersonId,
+				generation: int({ min: 1 }),
+			}),
+			union([obj({ kind: lit("held") }), obj({ kind: lit("revoked") })]),
+		),
+	},
+});

@@ -1,20 +1,23 @@
 // Whether this caller may see the local IDE for one conversation.
 // The session's folder, machine, and membership come from the host. A page cannot supply them.
 
+import { isDeepStrictEqual } from "node:util";
 import {
 	type Ctx,
 	forbidden,
 	type IdOf,
 	idOf,
+	type PersonId,
 	type PiRoamPrincipal,
 	type SessionId,
 	ThingsList,
 	until,
 	Workspace,
 	type WorkspaceId,
+	withCancel,
 } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
-import { ThisDevice } from "@earendil-works/pi-roam/v1/environments";
+import { Machines, ThisDevice } from "@earendil-works/pi-roam/v1/environments";
 import { callerKey, OneThing, SessionAccess, Things } from "@earendil-works/pi-roam/v1/server";
 import { machineAccess, machineAnswer } from "@earendil-works/pi-roam/v1/server/environments";
 import { AgentKind, type SessionDefaults, SessionDefaultsKind } from "@earendil-works/pi-roam/v1/sessions";
@@ -22,8 +25,6 @@ import { AgentKind, type SessionDefaults, SessionDefaultsKind } from "@earendil-
 export type ConversationPlace = {
 	readonly folder: string;
 	readonly machine: string;
-	/** `Workspace.info.private`. This is not "only one person". */
-	readonly privateWorkspace: boolean;
 };
 
 /** Reads the conversation's place, or throws a refusal. Releases every reference it takes. */
@@ -31,10 +32,26 @@ export async function requireConversationPlace(
 	session: SessionId,
 	conversation: string,
 	ctx: Ctx<PiRoamPrincipal>,
+	observe?: (place: ConversationPlace) => void,
 ): Promise<ConversationPlace> {
 	const principal = ctx.principal as PiRoamPrincipal;
 	if (principal.kind !== "person") refuse("only a person binds the local IDE");
-	const access = await ctx.get(SessionAccess, { session, callerKey: callerKey(principal) });
+	return requirePersonPlace(session, conversation, principal.person, ctx, observe);
+}
+
+/**
+ * Resolve the actual directory and device permissions for the message author.
+ * The caller is that person or the authenticated session worker.
+ */
+export async function requirePersonPlace(
+	session: SessionId,
+	conversation: string,
+	person: PersonId,
+	ctx: Ctx<PiRoamPrincipal>,
+	observe?: (place: ConversationPlace) => void,
+): Promise<ConversationPlace> {
+	const caller = { kind: "person" as const, person, name: "" };
+	const access = await ctx.get(SessionAccess, { session, callerKey: callerKey(caller) });
 	try {
 		const answer = await until(access.answer, (value) => value !== undefined, ctx);
 		if (answer === null) refuse("the caller is not let in on this session");
@@ -45,20 +62,38 @@ export async function requireConversationPlace(
 		try {
 			const info = await until(workspace.info, (value) => value !== undefined, ctx);
 			if (!info.present) refuse("the caller is not present in this session");
-			const { rows } = await until(agent.conversations, (value) => value !== undefined, ctx);
+			const conversations = await until(agent.conversations, (value) => value !== undefined, ctx);
 			const own = await until(agent.location, (value) => value !== undefined, ctx);
 			const main = await until(agent.main, (value) => value !== undefined, ctx);
-			const row = rows.find((item) => item.conversation === conversation);
+			const row = conversations.rows.find((item) => item.conversation === conversation);
 			if (row === undefined && conversation !== main) refuse("the conversation is not in this session");
 			const place = row?.location === undefined ? own : (row.location ?? own);
 			if (place === null) refuse("the conversation is not on this device");
 			const machine = device.thing.value;
 			if (place.machine !== machine) refuse("the conversation is not on this device");
-			const caller = { kind: "person" as const, person: principal.person };
 			const machineGrant = await machineAnswer(things, session, machine, caller, ctx);
-			const access = machineAccess(caller, machineGrant);
-			if (access !== "use") refuse("the caller may not use this device");
-			return { folder: place.folder, machine: place.machine, privateWorkspace: info.private };
+			if (machineAccess(caller, machineGrant) !== "use") refuse("the caller may not use this device");
+			const result = { folder: place.folder, machine: place.machine };
+			if (observe) {
+				const devices = await ctx.get(Machines, { workspace: session });
+				const child = withCancel(ctx);
+				try {
+					const current = await until(devices.machines, (value) => value !== undefined, child.context);
+					observe(result);
+					await Promise.race([
+						until(access.answer, (value) => !isDeepStrictEqual(value, answer), child.context),
+						until(workspace.info, (value) => !isDeepStrictEqual(value, info), child.context),
+						until(agent.conversations, (value) => !isDeepStrictEqual(value, conversations), child.context),
+						until(agent.location, (value) => !isDeepStrictEqual(value, own), child.context),
+						until(agent.main, (value) => value !== main, child.context),
+						until(devices.machines, (value) => !isDeepStrictEqual(value, current), child.context),
+					]);
+				} finally {
+					child.cancel();
+					devices.release();
+				}
+			}
+			return result;
 		} finally {
 			agent.release();
 			things.release();
@@ -160,7 +195,7 @@ export async function readProjectPlace(workspace: WorkspaceId, ctx: Ctx<PiRoamPr
 export async function requireProjectFolder(
 	workspace: WorkspaceId,
 	ctx: Ctx<PiRoamPrincipal>,
-): Promise<{ readonly folder: string; readonly machine: string; readonly thing: string }> {
+): Promise<Extract<ProjectPlace, { ok: true }>> {
 	const result = await readProjectPlace(workspace, ctx);
 	if (!result.ok) refuse(result.message);
 	return result;

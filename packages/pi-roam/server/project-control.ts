@@ -1,4 +1,4 @@
-// The IDE control of one project start composer. It never attaches text and never becomes a session.
+// A project composer observes the authorized directory channel, but exposes only preview metadata.
 // The mount id only separates drafts. The folder comes from the project's own defaults.
 
 import {
@@ -8,7 +8,6 @@ import {
 	constant,
 	deny,
 	type FacetHost,
-	forbidden,
 	int,
 	nul,
 	obj,
@@ -25,7 +24,8 @@ import { OneThing } from "@earendil-works/pi-roam/v1/server";
 import { SessionDefaultsKind } from "@earendil-works/pi-roam/v1/sessions";
 import { IdeConnectionStatus, ProjectIdeControl } from "../contract.ts";
 import { piXIdePlugin } from "../plugin.ts";
-import { listedProjectIde, RoamIdeClient } from "./ide-client.ts";
+import type { DirectoryConnections } from "./directories.ts";
+import { listedProjectIde, type RoamIdeClient } from "./ide-client.ts";
 import { type ProjectPlace, readProjectPlace, requireProjectFolder } from "./place.ts";
 
 const ProjectState = piXIdePlugin.document("project-control-state", {
@@ -61,121 +61,71 @@ type Draft = {
 	preview: Preview | null;
 };
 
-type Link = {
-	client: RoamIdeClient | undefined;
-	generation: number;
-	folder: string | undefined;
-};
-
 type Write = (
 	ctx: Ctx<PiRoamPrincipal> | typeof BACKGROUND_CONTEXT,
 	update: (draft: Draft) => void,
 ) => Promise<unknown>;
 
 /** Serves the project IDE control. One object per caller, project, and mounted composer. */
-export function serveProjectControl(host: FacetHost<PiRoamPrincipal>): void {
+export function serveProjectControl(host: FacetHost<PiRoamPrincipal>, directories: DirectoryConnections): void {
 	host.serve(
 		ProjectIdeControl,
-		({ workspace, mount }, _principal, _admitted, self) => {
-			if (mount.length === 0) throw forbidden("pi-x-ide: the project composer is not mounted");
+		({ workspace }, _principal, _admitted, self) => {
 			const stored = self.document(ProjectState);
-			const link: Link = { client: undefined, generation: 0, folder: undefined };
-			self.open(
-				async () => link,
-				async (value) => {
-					value.generation += 1;
-					value.client?.disconnect();
-					value.client = undefined;
-					value.folder = undefined;
-				},
-			);
-
 			const write: Write = (ctx, update) => stored.change((draft) => update(draft as Draft), ctx);
-
-			const clearLink = (ctx: Ctx<PiRoamPrincipal> | typeof BACKGROUND_CONTEXT) => {
-				link.generation += 1;
-				link.client?.disconnect();
-				link.client = undefined;
-				link.folder = undefined;
-				return write(ctx, (draft) => {
-					draft.status = "disconnected";
-					draft.preview = null;
-				});
+			const notify = () => {
+				void write(BACKGROUND_CONTEXT, (draft) => publish(view.client, draft)).catch(() => undefined);
 			};
-
+			const view = directories.view(notify);
+			self.open(
+				async () => view,
+				async (value) => value.release(),
+			);
 			self.onLive(async (ctx) => {
-				try {
-					await followProject(workspace, ctx, link, write, clearLink);
-				} catch (error) {
-					// A failed watch must not keep the socket. Cancellation ends the loop; anything else is retried.
-					await clearLink(BACKGROUND_CONTEXT).catch(() => undefined);
-					if (ctx.abortSignal?.aborted === true) return;
-					throw error;
+				while (!ctx.abortSignal?.aborted) {
+					const place = await readProjectPlace(workspace, ctx);
+					if (ctx.abortSignal?.aborted) return;
+					if (place.ok) view.follow(ctx.principal, place);
+					else view.invalidate();
+					await write(ctx, (draft) => {
+						draft.folder = place.ok ? place.folder : null;
+						draft.unavailable = place.ok ? null : `pi-x-ide: ${place.message}`;
+						publish(view.client, draft);
+					});
+					if (!place.ok && (place.reason === "not-project" || place.reason === "person")) return;
+					await waitForNext(ctx, workspace, place);
 				}
 			});
-
 			const authorize = async (ctx: Ctx<PiRoamPrincipal>) => {
 				try {
 					const place = await requireProjectFolder(workspace, ctx);
-					if (link.folder !== undefined && link.folder !== place.folder) await clearLink(ctx);
-					return place;
+					return view.follow(ctx.principal, place);
 				} catch (error) {
-					await clearLink(ctx);
+					if (!ctx.abortSignal?.aborted) {
+						view.invalidate();
+						notify();
+					}
 					throw error;
 				}
 			};
-
 			return {
 				status: self.derive([stored], ([doc]) => doc.status),
 				folder: self.derive([stored], ([doc]) => doc.folder),
 				unavailable: self.derive([stored], ([doc]) => doc.unavailable),
 				preview: self.derive([stored], ([doc]) => doc.preview),
 				list: async (_input, ctx) => {
-					const bound = ctx as Ctx<PiRoamPrincipal>;
-					const place = await authorize(bound);
-					const probe = new RoamIdeClient({ cwd: place.folder, lockDir: process.env.PI_X_IDE_LOCK_DIR });
-					const rows = await probe.matches();
-					const current = link.folder === place.folder ? link.client?.connectedId : undefined;
-					return rows.map((candidate) => {
+					const { client } = await authorize(ctx);
+					return (await client.matches()).map((candidate) => {
 						const row = listedProjectIde(candidate);
-						return { ...row, connected: row.id === current };
+						return { ...row, connected: row.id === client.connectedId };
 					});
 				},
 				connect: async ({ ide }, ctx) => {
-					const bound = ctx as Ctx<PiRoamPrincipal>;
-					const place = await authorize(bound);
-					const probe = new RoamIdeClient({ cwd: place.folder, lockDir: process.env.PI_X_IDE_LOCK_DIR });
-					const available = (await probe.matches()).some((candidate) => listedProjectIde(candidate).id === ide);
-					if (!available) throw forbidden("pi-x-ide: the IDE is not available for this project");
-					await clearLink(bound);
-					const mine = link.generation;
-					const client = new RoamIdeClient({ cwd: place.folder, lockDir: process.env.PI_X_IDE_LOCK_DIR });
-					link.client = client;
-					link.folder = place.folder;
-					client.onSelection(() => {
-						void write(BACKGROUND_CONTEXT, (draft) => {
-							if (link.generation !== mine) return;
-							publish(client, draft);
-						}).catch(() => undefined);
-					});
-					try {
-						await client.connect(ide);
-					} catch (error) {
-						if (link.generation === mine) await clearLink(bound);
-						throw error;
-					}
-					if (link.generation !== mine) {
-						client.disconnect();
-						return null;
-					}
-					await write(bound, (draft) => {
-						if (link.generation !== mine) return;
-						publish(client, draft);
-					});
+					await (await authorize(ctx)).connect(ide);
 					return null;
 				},
 				unbind: async (_input, ctx) => {
-					await clearLink(ctx as Ctx<PiRoamPrincipal>);
+					(await authorize(ctx)).disconnect();
 					return null;
 				},
 			};
@@ -189,27 +139,6 @@ export function serveProjectControl(host: FacetHost<PiRoamPrincipal>): void {
 				),
 		},
 	);
-}
-
-async function followProject(
-	workspace: WorkspaceId,
-	ctx: Ctx<PiRoamPrincipal>,
-	link: Link,
-	write: Write,
-	clearLink: (ctx: Ctx<PiRoamPrincipal>) => Promise<unknown>,
-): Promise<void> {
-	while (ctx.abortSignal?.aborted !== true) {
-		const result = await readProjectPlace(workspace, ctx);
-		if (ctx.abortSignal?.aborted) return;
-		const folder = result.ok ? result.folder : null;
-		if (!result.ok || (link.folder !== undefined && link.folder !== folder)) await clearLink(ctx);
-		await write(ctx, (draft) => {
-			draft.folder = folder;
-			draft.unavailable = result.ok ? null : `pi-x-ide: ${result.message}`;
-		});
-		if (!result.ok && (result.reason === "not-project" || result.reason === "person")) return;
-		await waitForNext(ctx, workspace, result);
-	}
 }
 
 /** Waits until the place, its defaults, or this device's Use at the project changes. The current value does not wake it. */
@@ -278,8 +207,8 @@ function deviceAccess(value: unknown, machine: string): string | undefined {
 	return undefined;
 }
 
-function publish(ide: RoamIdeClient, draft: Draft): void {
-	if (ide.status !== "connected") {
+function publish(ide: RoamIdeClient | undefined, draft: Draft): void {
+	if (ide?.status !== "connected") {
 		draft.status = "disconnected";
 		draft.preview = null;
 		return;

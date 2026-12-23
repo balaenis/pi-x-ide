@@ -17,9 +17,8 @@ import {
 	Workspace,
 	type WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
-import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { type MachineId, ThisDevice } from "@earendil-works/pi-roam/v1/environments";
-import { makeWorkspace, OneThing, Things } from "@earendil-works/pi-roam/v1/server";
+import { OneThing, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionDefaultsKind } from "@earendil-works/pi-roam/v1/sessions";
 import {
 	owner,
@@ -31,6 +30,7 @@ import {
 } from "@earendil-works/pi-roam/v1/testing";
 import { IdeControl, ProjectIdeControl } from "../contract.ts";
 import { IdeWebSocketServer } from "../generated/ide-server.mjs";
+import { makeProject, projectFolder } from "./project.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const token = "preconnect-test-token";
@@ -59,8 +59,8 @@ afterEach(async () => {
 it("lists only the IDE that matches the project default folder, and the session control cannot", async () => {
 	const maker = await owner(server, context);
 	const folder = await tempFolder();
-	const project = await makeProject(maker, folder);
-	const placed = await projectFolder(maker, project);
+	const project = await makeProject(maker, server, folder);
+	const placed = await projectFolder(maker, server, project);
 	const { match } = await startIdes([
 		{ name: "Match", file: "match.lock", folders: [placed, join(placed, secretRoot)] },
 		{ name: "Other", file: "other.lock", folders: [join(placed, "..", "unrelated-workspace")] },
@@ -85,12 +85,12 @@ it("lists only the IDE that matches the project default folder, and the session 
 
 	await server.host.root(
 		async (ctx) => {
-			const held = await ctx.get(IdeControl, { session: project as unknown as SessionId });
+			const held = await ctx.get(IdeControl, {
+				session: project as unknown as SessionId,
+				conversation: "missing-conversation",
+			});
 			try {
-				await assert.rejects(
-					held.list({ conversation: "missing-conversation" }, ctx),
-					/not in this session|not let in|not present|not on this device/,
-				);
+				await assert.rejects(held.list({}, ctx), /not in this session|not let in|not present|not on this device/);
 			} finally {
 				held.release();
 			}
@@ -111,8 +111,8 @@ it("refuses a project place that has no local folder default before it discovers
 	const folder = await tempFolder();
 	const inherited = await tempFolder();
 	await setPiFolder(maker, inherited);
-	const project = await makeProject(maker, folder);
-	const placed = await projectFolder(maker, project);
+	const project = await makeProject(maker, server, folder);
+	const placed = await projectFolder(maker, server, project);
 	const { match } = await startIdes([
 		{ name: "Inherited", file: "inherited.lock", folders: [inherited, join(inherited, secretRoot)] },
 		{ name: "Project", file: "project.lock", folders: [placed] },
@@ -145,8 +145,8 @@ it("refuses a project place that has no local folder default before it discovers
 	});
 
 	const visible = await tempFolder();
-	const second = await makeProject(maker, visible);
-	const secondPlaced = await projectFolder(maker, second);
+	const second = await makeProject(maker, server, visible);
+	const secondPlaced = await projectFolder(maker, server, second);
 	await startIdes([
 		{ name: "Visible", file: "visible.lock", folders: [secondPlaced, join(secondPlaced, secretRoot)] },
 	]);
@@ -169,10 +169,10 @@ it("previews a chosen IDE without selection text, then clears and disconnects", 
 	const maker = await owner(server, context);
 	const folder = await tempFolder();
 	const otherFolder = await tempFolder();
-	const project = await makeProject(maker, folder);
-	const other = await makeProject(maker, otherFolder);
-	const placed = await projectFolder(maker, project);
-	const otherPlaced = await projectFolder(maker, other);
+	const project = await makeProject(maker, server, folder);
+	const other = await makeProject(maker, server, otherFolder);
+	const placed = await projectFolder(maker, server, project);
+	const otherPlaced = await projectFolder(maker, server, other);
 	const started = await startIdes([
 		{ name: "Match", file: "match.lock", folders: [placed] },
 		{ name: "Foreign", file: "foreign.lock", folders: [otherPlaced] },
@@ -220,15 +220,21 @@ it("previews a chosen IDE without selection text, then clears and disconnects", 
 		await held.connect(id);
 		await held.seen("src/app.ts");
 	});
+	await hold(maker, project, "after-release", async (held) => {
+		assert.equal((await held.list())[0]?.connected, true);
+		await held.seen("src/app.ts");
+		assert.equal(started.match.clientCount, 1);
+		await held.unbind();
+	});
 	await untilClosed(started.match);
 });
 
-it("keeps drafts, people, and later events from sharing one preview", async () => {
+it("shares one connection across drafts in the same directory but isolates people and stale events", async () => {
 	const maker = await owner(server, context);
 	const ben = await person(server, { name: "Ben" }, context);
 	const folder = await tempFolder();
-	const project = await makeProject(maker, folder);
-	const placed = await projectFolder(maker, project);
+	const project = await makeProject(maker, server, folder);
+	const placed = await projectFolder(maker, server, project);
 	const started = await startIdes([{ name: "Match", file: "match.lock", folders: [placed] }]);
 	const id = await hold(maker, project, "draft-a", async (held) => (await held.list())[0]?.id ?? "");
 
@@ -243,11 +249,14 @@ it("keeps drafts, people, and later events from sharing one preview", async () =
 					(value) => (value as { path?: string } | null)?.path === "src/app.ts",
 					within("first preview", context),
 				);
-				assert.equal(await until(second.preview, (value) => value !== undefined, context), null);
-				assert.equal(await until(second.status, (value) => value !== undefined, context), "disconnected");
+
 				const rows = await second.list({}, ctx);
-				assert.equal(rows.find((row) => row.id === id)?.connected, false);
+				assert.equal(rows.find((row) => row.id === id)?.connected, true);
+				await until(second.preview, (v) => v != null, within("shared preview", context));
+				await second.connect({ ide: id }, ctx);
+				assert.equal(started.match.clientCount, 1);
 				await first.unbind({}, ctx);
+				await until(second.status, (v) => v === "disconnected", within("shared disconnect", context));
 			} finally {
 				first.release();
 				second.release();
@@ -318,12 +327,41 @@ it("keeps drafts, people, and later events from sharing one preview", async () =
 	});
 });
 
+it("switches IDE for all views of one directory and closes the old socket", async () => {
+	const maker = await owner(server, context);
+	const folder = await tempFolder();
+	const project = await makeProject(maker, server, folder);
+	const placed = await projectFolder(maker, server, project);
+	const { match, extra } = await startIdes([
+		{ name: "First", file: "first.lock", folders: [placed] },
+		{ name: "Second", file: "second.lock", folders: [placed] },
+	]);
+	assert.ok(extra);
+	await hold(maker, project, "left", async (left) => {
+		const rows = await left.list();
+		const first = rows.find((row) => row.name === "First")?.id;
+		const second = rows.find((row) => row.name === "Second")?.id;
+		assert.ok(first && second);
+		await hold(maker, project, "right", async (right) => {
+			await Promise.all([left.connect(first), right.connect(first)]);
+			await left.seen("src/app.ts");
+			assert.equal(match.clientCount, 1);
+			await right.connect(second);
+			await untilClosed(match);
+			assert.equal(extra.clientCount, 1);
+			assert.equal((await left.list()).find((row) => row.connected)?.id, second);
+			await left.unbind();
+			await untilClosed(extra);
+		});
+	});
+});
+
 it("disconnects when only this device's Use is revoked", async () => {
 	const maker = await owner(server, context);
 	const ben = await person(server, { name: "Ben" }, context);
 	const folder = await tempFolder();
-	const project = await makeProject(maker, folder);
-	const placed = await projectFolder(maker, project);
+	const project = await makeProject(maker, server, folder);
+	const placed = await projectFolder(maker, server, project);
 	const started = await startIdes([{ name: "Match", file: "match.lock", folders: [placed] }]);
 	await grant(maker, project, ben.person, "editor");
 	const id = await hold(ben, project, "draft-use", async (held) => (await held.list())[0]?.id ?? "");
@@ -337,15 +375,15 @@ it("disconnects when only this device's Use is revoked", async () => {
 		await untilClosed(started.match);
 		await assert.rejects(held.list(), /may not use/);
 	});
-	assert.equal(await projectFolder(maker, project), placed);
+	assert.equal(await projectFolder(maker, server, project), placed);
 	assert.equal(await present(ben, project), true);
 });
 
 it("drops a connect that is still opening when the project folder changes", async () => {
 	const maker = await owner(server, context);
 	const folder = await tempFolder();
-	const project = await makeProject(maker, folder);
-	const placed = await projectFolder(maker, project);
+	const project = await makeProject(maker, server, folder);
+	const placed = await projectFolder(maker, server, project);
 	const hung = await hangingServer();
 	lockDir ??= await mkdtemp(join(tmpdir(), "pi-x-ide-preconnect-"));
 	process.env.PI_X_IDE_LOCK_DIR = lockDir;
@@ -411,33 +449,6 @@ function tempFolder(): Promise<string> {
 	});
 }
 
-function makeProject(maker: PagePerson, folder: string): Promise<WorkspaceId> {
-	return server.host.root(
-		async (ctx) => {
-			const things = await ctx.get(Things, {});
-			try {
-				const pi = await things.pi({}, ctx);
-				const made = await makeWorkspace(
-					things,
-					Project,
-					{
-						workspace: pi,
-						name: "Lab",
-						input: { folder },
-						by: { kind: "person", person: maker.person },
-					},
-					ctx,
-				);
-				return made.workspace;
-			} finally {
-				things.release();
-			}
-		},
-		context,
-		{ principal: maker },
-	);
-}
-
 function piWorkspace(maker: PagePerson): Promise<WorkspaceId> {
 	return server.host.root(
 		async (ctx) => {
@@ -446,36 +457,6 @@ function piWorkspace(maker: PagePerson): Promise<WorkspaceId> {
 				return await things.pi({}, ctx);
 			} finally {
 				things.release();
-			}
-		},
-		context,
-		{ principal: maker },
-	);
-}
-
-function projectFolder(maker: PagePerson, workspace: WorkspaceId): Promise<string> {
-	return server.host.root(
-		async (ctx) => {
-			const list = await ctx.get(ThingsList, { workspace, kind: SessionDefaultsKind.name, from: "here" });
-			const watched = await list.list.watch(ctx);
-			try {
-				const row = watched.value.rows.find((item) => item.fixed && !item.hidden);
-				if (row === undefined) throw new Error("the project has no defaults row");
-				const thing = idOf(SessionDefaultsKind, row);
-				if (thing === undefined) throw new Error("the defaults row is not a defaults thing");
-				const held = await ctx.get(SessionDefaultsKind.contract, { workspace, thing });
-				try {
-					const source = held.defaults;
-					if (source === undefined) throw new Error("the project defaults are not readable");
-					const defaults = await until(source, (value) => value !== undefined, ctx);
-					if (defaults.location?.kind !== "folder") throw new Error("the project default is not a folder");
-					return defaults.location.location.folder;
-				} finally {
-					held.release();
-				}
-			} finally {
-				await watched.stop();
-				list.release();
 			}
 		},
 		context,

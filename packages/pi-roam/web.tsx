@@ -1,6 +1,6 @@
 // The composer's IDE status. It lists authorized IDEs and never sends a chat message.
 // A session uses the conversation control. A project start screen uses the project control.
-// Leaving the start screen releases that control. A session does not reuse it.
+// Both controls observe the same authorized directory channel.
 
 import { defineFacet, Translations, uuidv7 } from "@earendil-works/pi-roam/v1";
 import { useAction, useHeld, useMessages } from "@earendil-works/pi-roam/v1/web";
@@ -21,11 +21,13 @@ function IdeStatusPart({ where }: ComposerButtonProps) {
 	// One id per mounted composer, including two browser roots. `useId` repeats across roots.
 	const [mount] = useState(uuidv7);
 	const inSession = where.session !== undefined;
-	const sessionHold = useHeld(IdeControl, inSession ? { session: where.session } : undefined, [
-		"status",
-		"conversation",
-		"selection",
-	]);
+	const sessionHold = useHeld(
+		IdeControl,
+		inSession && where.conversation !== undefined
+			? { session: where.session, conversation: where.conversation }
+			: undefined,
+		["status", "conversation", "selection"],
+	);
 	const projectHold = useHeld(ProjectIdeControl, inSession ? undefined : { workspace: where.workspace, mount }, [
 		"status",
 		"folder",
@@ -68,9 +70,7 @@ function IdeStatusPart({ where }: ComposerButtonProps) {
 			load={async () => {
 				if (scope.kind === "session") {
 					if (sessionHold.kind !== "ready") return [];
-					const result = await action.overlap((ctx) =>
-						sessionHold.held.plain.list({ conversation: scope.conversation }, ctx),
-					);
+					const result = await action.overlap((ctx) => sessionHold.held.plain.list({}, ctx));
 					if (result.kind === "done") return result.value;
 					throw new Error(result.kind === "failed" ? result.error : t("errorList"));
 				}
@@ -87,7 +87,7 @@ function IdeStatusPart({ where }: ComposerButtonProps) {
 					if (sessionHold.kind !== "ready") throw new Error(t("errorChoice"));
 					const held = sessionHold.held.plain;
 					const result = await action.overlap((ctx) =>
-						disconnect ? held.unbind({}, ctx) : held.connect({ conversation: scope.conversation, ide }, ctx),
+						disconnect ? held.unbind({}, ctx) : held.connect({ ide }, ctx),
 					);
 					if (result.kind === "failed") throw new Error(result.error);
 					if (result.kind !== "done") throw new Error(t("errorChoice"));

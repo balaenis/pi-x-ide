@@ -1,7 +1,5 @@
 # Pi x IDE
 
-Attaches the selection from a local IDE to one private Pi Roam conversation.
-
-The control starts disconnected. It does not open an IDE socket until the person
-binds the current conversation, and it does not send a chat message. The selection
-preview is read-only. See [Install the Pi Roam adapter](../../docs/how-to/install-pi-roam.md).
+Choose a local IDE once per working folder. Your private and shared sessions in that folder
+use the same connection, including the first request from a project start screen.
+Each message uses its author’s selection. Other participants can see code in model replies. See [Install the Pi Roam adapter](../../docs/how-to/install-pi-roam.md).

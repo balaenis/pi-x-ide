@@ -44,7 +44,7 @@ it("shows a disabled, disconnected IDE control in a private session", async () =
 
 	const control = await server.host.root(
 		async (ctx) => {
-			const held = await ctx.get(IdeControl, { session });
+			const held = await ctx.get(IdeControl, { session, conversation: "missing" });
 			return {
 				status: await until(held.status, (status) => status === "disconnected", within("IDE control", ctx)),
 				enabled: await until(held.enabled, (enabled) => enabled === false, within("IDE control enabled", ctx)),

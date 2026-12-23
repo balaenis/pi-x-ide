@@ -1,4 +1,4 @@
-// The IDE control of one session. It connects only after an explicit bind the server can authorize.
+// Each conversation observes its authorized directory. Only an explicit choice opens a socket.
 // The visible state is a non-persisted document, so a selection is not written to disk.
 
 import {
@@ -7,9 +7,9 @@ import {
 	bool,
 	type Ctx,
 	constant,
+	contribute,
 	defineFacet,
 	deny,
-	forbidden,
 	int,
 	nul,
 	obj,
@@ -19,9 +19,11 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { IdeConnectionStatus, IdeControl } from "./contract.ts";
 import { piXIdePlugin } from "./plugin.ts";
-import { listedIde, RoamIdeClient } from "./server/ide-client.ts";
+import { DirectoryConnections } from "./server/directories.ts";
+import { listedIde, type RoamIdeClient } from "./server/ide-client.ts";
 import { requireConversationPlace } from "./server/place.ts";
 import { serveProjectControl } from "./server/project-control.ts";
+import { serveSnapshot } from "./server/snapshot.ts";
 
 const ControlState = piXIdePlugin.document("control-state", {
 	schema: obj({
@@ -59,95 +61,79 @@ type Draft = {
 };
 
 export default defineFacet((host) => {
-	serveProjectControl(host);
+	const directories = new DirectoryConnections();
+	contribute(host, piXIdePlugin.id("directories"), (self) => {
+		self.open(
+			async () => directories,
+			async (pool) => pool.close(),
+		);
+	});
+	serveProjectControl(host, directories);
+	serveSnapshot(host, directories);
 	host.serve(
 		IdeControl,
-		({ session }, _principal, _admitted, self) => {
+		({ session, conversation }, _principal, _admitted, self) => {
 			const stored = self.document(ControlState);
-			let client: RoamIdeClient | undefined;
-			let generation = 0;
-			let boundConversation: string | null = null;
-
-			const write = (ctx: Ctx<PiRoamPrincipal> | typeof BACKGROUND_CONTEXT, update: (draft: Draft) => void) =>
-				stored.change((draft) => update(draft as Draft), ctx);
-
-			const openIde = async (
-				asked: string,
-				folder: string,
-				targetId: string | undefined,
-				bound: Ctx<PiRoamPrincipal>,
-				mine: number,
-			) => {
-				boundConversation = asked;
-				await write(bound, (draft) => {
-					draft.conversation = asked;
-				});
-				const ide = new RoamIdeClient({ cwd: folder, lockDir: process.env.PI_X_IDE_LOCK_DIR });
-				client = ide;
-				ide.onSelection(() => {
-					if (generation !== mine) return;
-					void write(BACKGROUND_CONTEXT, (draft) => publish(ide, draft)).catch(() => undefined);
-				});
-				await ide.connect(targetId);
-				if (generation !== mine) return;
-				await write(bound, (draft) => publish(ide, draft));
+			const update = (draft: Draft) => {
+				draft.conversation = view.client ? conversation : null;
+				publish(view.client, draft);
 			};
-
-			const clear = (ctx: Ctx<PiRoamPrincipal> | typeof BACKGROUND_CONTEXT) => {
-				generation += 1;
-				client?.disconnect();
-				client = undefined;
-				boundConversation = null;
-				return write(ctx, (draft) => {
-					draft.status = "disconnected";
-					draft.enabled = false;
-					draft.autoAttach = false;
-					draft.conversation = null;
-					draft.selection = null;
-				});
+			const notify = () => {
+				void stored.change(update, BACKGROUND_CONTEXT).catch(() => undefined);
 			};
-
+			const view = directories.view(notify);
+			self.open(
+				async () => view,
+				async (value) => value.release(),
+			);
+			const authorize = async (ctx: Ctx<PiRoamPrincipal>) => {
+				try {
+					return view.follow(ctx.principal, await requireConversationPlace(session, conversation, ctx));
+				} catch (error) {
+					if (!ctx.abortSignal?.aborted) {
+						view.invalidate();
+						await stored.change(update, ctx);
+					}
+					throw error;
+				}
+			};
+			self.onLive(async (ctx) => {
+				try {
+					while (!ctx.abortSignal?.aborted) {
+						await requireConversationPlace(session, conversation, ctx, (place) => {
+							view.follow(ctx.principal, place);
+							notify();
+						});
+					}
+				} catch {
+					if (ctx.abortSignal?.aborted) return;
+					view.invalidate();
+					notify();
+				}
+			});
 			return {
 				status: self.derive([stored], ([doc]) => doc.status),
 				enabled: self.derive([stored], ([doc]) => doc.enabled),
 				autoAttach: self.derive([stored], ([doc]) => doc.autoAttach),
 				conversation: self.derive([stored], ([doc]) => doc.conversation),
 				selection: self.derive([stored], ([doc]) => doc.selection),
-				bind: async ({ conversation: asked }, ctx) => {
-					const bound = ctx as Ctx<PiRoamPrincipal>;
-					await clear(bound);
-					const mine = generation;
-					const place = await requireConversationPlace(session, asked, bound);
-					if (generation !== mine) return null;
-					await openIde(asked, place.folder, undefined, bound, mine);
+				bind: async (_input, ctx) => {
+					await (await authorize(ctx)).connect();
 					return null;
 				},
-				connect: async ({ conversation: asked, ide }, ctx) => {
-					const bound = ctx as Ctx<PiRoamPrincipal>;
-					const place = await requireConversationPlace(session, asked, bound);
-					const probe = new RoamIdeClient({ cwd: place.folder, lockDir: process.env.PI_X_IDE_LOCK_DIR });
-					const available = (await probe.matches()).some((candidate) => listedIde(candidate).id === ide);
-					if (!available) {
-						throw forbidden("pi-x-ide: the IDE is not available for this conversation");
-					}
-					await clear(bound);
-					const mine = generation;
-					await openIde(asked, place.folder, ide, bound, mine);
+				connect: async ({ ide }, ctx) => {
+					await (await authorize(ctx)).connect(ide);
 					return null;
 				},
-				list: async ({ conversation: asked }, ctx) => {
-					const bound = ctx as Ctx<PiRoamPrincipal>;
-					const place = await requireConversationPlace(session, asked, bound);
-					const probe = new RoamIdeClient({ cwd: place.folder, lockDir: process.env.PI_X_IDE_LOCK_DIR });
-					const rows = await probe.matches();
-					const current = boundConversation === asked ? client?.connectedId : undefined;
-					return rows.map((candidate) => {
+				list: async (_input, ctx) => {
+					const { client } = await authorize(ctx);
+					return (await client.matches()).map((candidate) => {
 						const row = listedIde(candidate);
-						return { ...row, connected: row.id === current };
+						return { ...row, connected: row.id === client.connectedId };
 					});
 				},
 				unbind: async (_input, ctx) => {
-					await clear(ctx as Ctx<PiRoamPrincipal>);
+					(await authorize(ctx)).disconnect();
 					return null;
 				},
 			};
@@ -163,14 +149,14 @@ export default defineFacet((host) => {
 	);
 });
 
-function publish(ide: RoamIdeClient, draft: Draft): void {
-	if (ide.status === "choose") {
+function publish(ide: RoamIdeClient | undefined, draft: Draft): void {
+	if (ide?.status === "choose") {
 		draft.status = "unbound";
 		draft.enabled = false;
 		draft.selection = null;
 		return;
 	}
-	if (ide.status !== "connected") {
+	if (ide?.status !== "connected") {
 		draft.status = "disconnected";
 		draft.enabled = false;
 		draft.selection = null;

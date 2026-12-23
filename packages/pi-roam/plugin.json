@@ -3,5 +3,5 @@
 	"name": "pi-x-ide",
 	"version": "0.1.0",
 	"title": "Pi x IDE",
-	"description": "Attaches the IDE selection to one private Pi Roam conversation."
+	"description": "Shares a local IDE connection by working folder for private and shared Pi Roam sessions."
 }
