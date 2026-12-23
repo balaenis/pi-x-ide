@@ -20,17 +20,21 @@ source tree.
 
 ## Connect an IDE before the first message
 
-1. Open a project. Click the IDE icon in the composer footer.
-2. Select the local IDE for the project's saved default folder. Select code in
-   that IDE. Hover over the icon to check the file and line range. The icon
-   shows a count for multiple lines.
-3. Start a private or shared session in that folder. Send your question. You do not
-   need to connect again. You can also connect from an existing session.
+1. Open a project, or open an existing session. Pi connects the one local IDE
+   for that folder. You do not click a row. The project uses its saved default
+   folder. The session uses its own working folder.
+2. If several local IDEs match, Pi connects none of them. Click the IDE icon and
+   select one. If none match, the icon stays disconnected.
+3. Select code in that IDE. Hover over the icon to check the file and line range.
+   The icon shows a count for multiple lines.
+4. Send your question. A later session in that same folder does not connect again.
 
 All your tabs and sessions on the same machine with the same working folder
 use one connection. Leaving the page does not disconnect it. To switch IDEs,
 select a different row. To disconnect, click the connected row. Both actions
-apply to all your sessions in that folder. A server restart clears connections.
+apply to all your sessions in that folder. After you disconnect, opening the
+page again does not connect by itself. Select a row to connect again. A server
+restart clears connections.
 
 ## Privacy
 

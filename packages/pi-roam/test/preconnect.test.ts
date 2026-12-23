@@ -66,7 +66,7 @@ it("lists only the IDE that matches the project default folder, and the session 
 		{ name: "Other", file: "other.lock", folders: [join(placed, "..", "unrelated-workspace")] },
 	]);
 	await hold(maker, project, "draft-a", async (held) => {
-		assert.equal(await held.statusNow(), "disconnected");
+		await held.seen("src/app.ts");
 		const rows = await held.list();
 		assert.deepEqual(
 			rows.map((row) => row.name),
@@ -78,9 +78,9 @@ it("lists only the IDE that matches the project default folder, and the session 
 		assert.equal(listed.includes(secretRoot), false);
 		assert.equal(listed.includes(String(match.port)), false);
 		assert.equal(listed.includes("127.0.0.1"), false);
-		assert.equal(rows[0]?.connected, false);
-		assert.equal(match.clientCount, 0);
-		assert.equal(await held.statusNow(), "disconnected");
+		assert.equal(rows[0]?.connected, true);
+		assert.equal(match.clientCount, 1);
+		assert.equal(await held.statusNow("connected"), "connected");
 	});
 
 	await server.host.root(
@@ -165,6 +165,65 @@ it("refuses a project place that has no local folder default before it discovers
 	);
 });
 
+it("connects the only matching IDE when the project page opens", async () => {
+	const maker = await owner(server, context);
+	const folder = await tempFolder();
+	const project = await makeProject(maker, server, folder);
+	const placed = await projectFolder(maker, server, project);
+	const started = await startIdes([{ name: "Match", file: "match.lock", folders: [placed] }]);
+	await hold(maker, project, "draft-auto", async (held) => {
+		await held.seen("src/app.ts");
+		assert.equal(await held.statusNow("connected"), "connected");
+		assert.equal(started.match.clientCount, 1);
+		const rows = await held.list();
+		assert.equal(rows[0]?.connected, true);
+		assert.equal(JSON.stringify(rows).includes(token), false);
+	});
+	assert.equal(started.match.clientCount, 1);
+});
+
+it("does not guess between two IDEs, and does not reconnect after an explicit disconnect", async () => {
+	const maker = await owner(server, context);
+	const folder = await tempFolder();
+	const project = await makeProject(maker, server, folder);
+	const placed = await projectFolder(maker, server, project);
+	const started = await startIdes([
+		{ name: "First", file: "first.lock", folders: [placed] },
+		{ name: "Second", file: "second.lock", folders: [placed] },
+	]);
+	assert.ok(started.extra);
+	await hold(maker, project, "draft-choose", async (held) => {
+		await delay(200);
+		assert.equal(await held.statusNow(), "disconnected");
+		assert.equal(started.match.clientCount, 0);
+		assert.equal(started.extra?.clientCount, 0);
+		const rows = await held.list();
+		assert.deepEqual(rows.map((row) => row.name).sort(), ["First", "Second"]);
+		const first = rows.find((row) => row.name === "First")?.id ?? "";
+		await held.connect(first);
+		await held.seen("src/app.ts");
+		assert.equal(started.match.clientCount, 1);
+		assert.equal(started.extra?.clientCount, 0);
+		await held.unbind();
+		await untilClosed(started.match);
+		assert.equal(await held.statusNow("disconnected"), "disconnected");
+	});
+	await hold(maker, project, "draft-again", async (held) => {
+		await delay(200);
+		assert.equal(await held.statusNow(), "disconnected");
+		assert.equal(started.match.clientCount, 0);
+		await hold(maker, project, "draft-other-page", async (other) => {
+			await delay(100);
+			assert.equal(await other.statusNow(), "disconnected");
+			assert.equal(started.match.clientCount, 0);
+		});
+		const id = (await held.list()).find((row) => row.name === "First")?.id ?? "";
+		await held.connect(id);
+		await held.seen("src/app.ts");
+		assert.equal(started.match.clientCount, 1);
+	});
+});
+
 it("previews a chosen IDE without selection text, then clears and disconnects", async () => {
 	const maker = await owner(server, context);
 	const folder = await tempFolder();
@@ -178,8 +237,6 @@ it("previews a chosen IDE without selection text, then clears and disconnects", 
 		{ name: "Foreign", file: "foreign.lock", folders: [otherPlaced] },
 	]);
 	await hold(maker, project, "draft-a", async (held) => {
-		await held.list();
-		assert.equal(started.match.clientCount, 0);
 		const rows = await held.list();
 		const id = rows[0]?.id;
 		assert.equal(typeof id, "string");
@@ -212,7 +269,7 @@ it("previews a chosen IDE without selection text, then clears and disconnects", 
 		await assert.rejects(held.connect(foreignId), /not available/);
 		assert.equal(await held.statusNow(), "disconnected");
 		assert.equal(await held.previewNow(), null);
-		assert.equal(started.extra?.clientCount ?? 0, 0);
+		assert.equal(started.match.clientCount, 0);
 	});
 
 	await hold(maker, project, "draft-release", async (held) => {
@@ -272,6 +329,7 @@ it("shares one connection across drafts in the same directory but isolates peopl
 		assert.equal(((await held.seen("src/app.ts")) as { path: string }).path, "src/app.ts");
 	});
 	await hold(maker, project, "draft-c", async (held) => {
+		await delay(200);
 		assert.equal(await held.previewNow(), null);
 		assert.equal(await held.statusNow(), "disconnected");
 	});

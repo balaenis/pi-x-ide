@@ -1,4 +1,5 @@
-// Each conversation observes its authorized directory. Only an explicit choice opens a socket.
+// Each conversation observes its authorized directory. One matching IDE connects on its own.
+// An explicit disconnect stays down until the person chooses a row.
 // The visible state is a non-persisted document, so a selection is not written to disk.
 
 import {
@@ -102,6 +103,7 @@ export default defineFacet((host) => {
 					while (!ctx.abortSignal?.aborted) {
 						await requireConversationPlace(session, conversation, ctx, (place) => {
 							view.follow(ctx.principal, place);
+							void view.ensure();
 							notify();
 						});
 					}
@@ -133,7 +135,7 @@ export default defineFacet((host) => {
 					});
 				},
 				unbind: async (_input, ctx) => {
-					(await authorize(ctx)).disconnect();
+					(await authorize(ctx)).refuse();
 					return null;
 				},
 			};

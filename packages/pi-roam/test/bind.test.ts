@@ -68,6 +68,26 @@ it("offers one authorized selection to the bound conversation and nobody else", 
 	});
 });
 
+it("connects an open session to its only IDE without bind, and stays down after unbind", async () => {
+	const maker = await owner(server, context);
+	const session = await makeSession(maker, false);
+	const { main, folder } = await readMain(maker, session);
+	await startIde(folder);
+	await hold(maker, session, main, async (held) => {
+		await held.seen("const value = 1;");
+		assert.equal(await held.statusNow("connected"), "connected");
+		assert.equal(ide?.clientCount, 1);
+		await held.unbind();
+		assert.equal(await held.statusNow("disconnected"), "disconnected");
+	});
+	await hold(maker, session, main, async (held) => {
+		await new Promise((resolve) => setTimeout(resolve, 200));
+		assert.equal(await held.statusNow(), "disconnected");
+		assert.equal(await held.selectionNow(), null);
+		assert.equal(ide?.clientCount, 0);
+	});
+});
+
 it("binds a shared session for a member who can use this device, then drops the snapshot when the place moves", async () => {
 	const maker = await owner(server, context);
 	const session = await makeSession(maker, true);

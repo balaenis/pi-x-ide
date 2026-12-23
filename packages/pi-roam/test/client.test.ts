@@ -5,7 +5,9 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, it } from "node:test";
+import { ids } from "@earendil-works/pi-roam/v1/testing";
 import { IdeWebSocketServer } from "../generated/ide-server.mjs";
+import { DirectoryConnections } from "../server/directories.ts";
 import { type EditorSelectionSnapshot, listedIde, RoamIdeClient } from "../server/ide-client.ts";
 
 const cwd = await realpathTemp();
@@ -71,6 +73,29 @@ it("has no selection before connect, then receives and clears one", async () => 
 	assert.equal(await cleared, undefined);
 	assert.equal(client.intent, "selection_cleared");
 	assert.equal(client.status, "connected");
+});
+
+it("reports a choice without opening either socket when automatic discovery finds two IDEs", async () => {
+	lockDir = await mkdtemp(join(tmpdir(), "pi-x-ide-locks-"));
+	server = new IdeWebSocketServer(token, { name: "First", ide: "vscode" });
+	extra = new IdeWebSocketServer(token, { name: "Second", ide: "zed" });
+	await writeLock(lockDir, "vscode.lock", await server.start(), cwd);
+	await writeLock(lockDir, "zed.lock", await extra.start(), cwd);
+	const pool = new DirectoryConnections();
+	const view = pool.view(() => undefined);
+	const previous = process.env.PI_X_IDE_LOCK_DIR;
+	process.env.PI_X_IDE_LOCK_DIR = lockDir;
+	try {
+		view.follow({ kind: "person", person: ids.person("alex"), name: "Alex" }, { machine: "local", folder: cwd });
+		await view.ensure();
+		assert.equal(view.client?.status, "choose");
+		assert.equal(server.clientCount + extra.clientCount, 0);
+	} finally {
+		view.release();
+		pool.close();
+		if (previous === undefined) delete process.env.PI_X_IDE_LOCK_DIR;
+		else process.env.PI_X_IDE_LOCK_DIR = previous;
+	}
 });
 
 it("does not connect to an unrelated workspace, two equal matches, or a remote host", async () => {

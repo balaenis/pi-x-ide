@@ -430,21 +430,13 @@ function tempFolder(folders: string[]): Promise<string> {
 	});
 }
 
-/** Connects the project's IDE, then drops the page. The socket is what remains. */
+/** Opens the project page and drops it. The only matching IDE connects with no row clicked. */
 async function connectProject(maker: PagePerson, server: TestServer, project: WorkspaceId): Promise<void> {
 	await server.host.root(
 		async (ctx) => {
 			const held = await ctx.get(ProjectIdeControl, { workspace: project, mount: "start" });
 			try {
-				const rows = await held.list({}, ctx);
-				const id = rows[0]?.id;
-				assert.equal(typeof id, "string");
-				await held.connect({ ide: id ?? "" }, ctx);
-				await until(
-					held.preview,
-					(value) => (value as { path?: string } | null)?.path === "src/app.ts",
-					within("project preview", context),
-				);
+				await until(held.preview, (value) => value?.path === "src/app.ts", within("project preview", context));
 			} finally {
 				held.release();
 			}

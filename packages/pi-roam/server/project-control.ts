@@ -85,8 +85,10 @@ export function serveProjectControl(host: FacetHost<PiRoamPrincipal>, directorie
 				while (!ctx.abortSignal?.aborted) {
 					const place = await readProjectPlace(workspace, ctx);
 					if (ctx.abortSignal?.aborted) return;
-					if (place.ok) view.follow(ctx.principal, place);
-					else view.invalidate();
+					if (place.ok) {
+						view.follow(ctx.principal, place);
+						void view.ensure();
+					} else view.invalidate();
 					await write(ctx, (draft) => {
 						draft.folder = place.ok ? place.folder : null;
 						draft.unavailable = place.ok ? null : `pi-x-ide: ${place.message}`;
@@ -125,7 +127,7 @@ export function serveProjectControl(host: FacetHost<PiRoamPrincipal>, directorie
 					return null;
 				},
 				unbind: async (_input, ctx) => {
-					(await authorize(ctx)).disconnect();
+					(await authorize(ctx)).refuse();
 					return null;
 				},
 			};
