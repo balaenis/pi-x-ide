@@ -34,3 +34,4 @@ jobs:
           mise run typecheck
           mise run lint
           mise run test
+          mise run check:packed

@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Pack the staged public package and load its Pi entry"
+#MISE depends=["setup"]
+set -euo pipefail
+
+node packages/pi/scripts/smoke-packed-pi-entry.mjs
