@@ -12,9 +12,9 @@ import {
   registerDiagnosticRenderer,
   type DiagnosticFixDetails,
   wrapAnsiText,
-} from "../src/pi/diagnostic-renderer.js";
-import { visibleWidth } from "../src/shared/display-width.js";
-import type { IdeDiagnostic } from "../src/shared/protocol.js";
+} from "../src/diagnostic-renderer.js";
+import { visibleWidth } from "../../../src/shared/display-width.js";
+import type { IdeDiagnostic } from "../../../src/shared/protocol.js";
 
 const sampleDiagnostic: IdeDiagnostic = {
   severity: "error",

@@ -5,9 +5,9 @@ import { access } from "node:fs/promises";
 import { delimiter, isAbsolute, join } from "node:path";
 import { promisify } from "node:util";
 import * as Effect from "effect/Effect";
-import { resolvePiConfigEnv } from "../shared/config.js";
-import { InstallCommandError } from "../shared/effect-errors.js";
-import { PI_X_IDE_VERSION } from "../shared/version.js";
+import { resolvePiConfigEnv } from "../../../src/shared/config.js";
+import { InstallCommandError } from "../../../src/shared/effect-errors.js";
+import { PI_X_IDE_VERSION } from "../../../src/shared/version.js";
 import type { PiIdeRuntime } from "./state.js";
 
 const execFileAsync = promisify(execFile);

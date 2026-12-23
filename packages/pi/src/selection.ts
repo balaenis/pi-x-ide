@@ -3,8 +3,8 @@
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent" with {
   "resolution-mode": "import",
 };
-import { snapshotKey } from "../shared/format.js";
-import type { EditorSelectionSnapshot } from "../shared/protocol.js";
+import { snapshotKey } from "../../../src/shared/format.js";
+import type { EditorSelectionSnapshot } from "../../../src/shared/protocol.js";
 import type { PiIdeRuntime } from "./state.js";
 import { updateIdeUi } from "./ui.js";
 

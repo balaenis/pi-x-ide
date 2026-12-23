@@ -3,7 +3,7 @@
 import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext } from "@earendil-works/pi-coding-agent" with {
   "resolution-mode": "import",
 };
-import { logExtensionError } from "../shared/errors.js";
+import { logExtensionError } from "../../../src/shared/errors.js";
 import { registerIdeCommand } from "./commands.js";
 import { registerContextHandlers } from "./context.js";
 import { registerDiagnosticRenderer } from "./diagnostic-renderer.js";

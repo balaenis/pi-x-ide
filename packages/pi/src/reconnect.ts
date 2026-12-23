@@ -2,7 +2,7 @@
 // ABOUTME: Schedules interruptible reconnect fibers while keeping policy counters pure.
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
-import type { LockFileCandidate } from "../shared/protocol.js";
+import type { LockFileCandidate } from "../../../src/shared/protocol.js";
 import type { PiIdeRuntime } from "./state.js";
 import { updateIdeUi } from "./ui.js";
 

@@ -18,7 +18,7 @@
     "RELEASE.md"
   ],
   "scripts": {
-    "prepack": "rm -rf dist && bunx tsc -p tsconfig.publish.json && node packages/pi/scripts/build-pi-entry.mjs --entry src/pi/index.ts --out dist/src/pi"
+    "prepack": "rm -rf dist && bunx tsc -p tsconfig.publish.json && node packages/pi/scripts/build-pi-entry.mjs --entry packages/pi/src/index.ts --out dist/src/pi"
   },
   "keywords": [
     "pi-package",

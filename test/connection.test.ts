@@ -15,9 +15,9 @@ import {
   resetReconnectState,
   scheduleReconnect,
   stopReconnectScheduling,
-} from "../src/pi/reconnect.js";
-import { runPiEffect } from "../src/pi/effect-boundary.js";
-import { createRuntime } from "../src/pi/state.js";
+} from "../packages/pi/src/reconnect.js";
+import { runPiEffect } from "../packages/pi/src/effect-boundary.js";
+import { createRuntime } from "../packages/pi/src/state.js";
 import {
   AUTH_HEADER,
   PROTOCOL_VERSION,

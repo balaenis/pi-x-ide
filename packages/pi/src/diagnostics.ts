@@ -1,10 +1,10 @@
 // ABOUTME: Handles VS Code diagnostic-fix requests from the IDE by forwarding them to Pi.
 // ABOUTME: Builds the LLM fix prompt and renders the request as a custom message in the TUI.
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent" with { "resolution-mode": "import" };
-import { readPiConfigFixPrompt } from "../shared/config.js";
+import { readPiConfigFixPrompt } from "../../../src/shared/config.js";
 
 import { DIAGNOSTIC_FIX_CUSTOM_TYPE, type DiagnosticFixDetails } from "./diagnostic-types.js";
-import type { DiagnosticFixRequestedParams, IdeDiagnosticCode, Position } from "../shared/protocol.js";
+import type { DiagnosticFixRequestedParams, IdeDiagnosticCode, Position } from "../../../src/shared/protocol.js";
 import type { PiIdeRuntime } from "./state.js";
 
 export const DIAGNOSTIC_CONTEXT_MARKER = "pi-x-ide/diagnostic-context";

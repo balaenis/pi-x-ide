@@ -2,9 +2,9 @@
 // ABOUTME: Tracks candidates, selection, reconnect/Zed fiber handles, and session generation.
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent" with { "resolution-mode": "import" };
 import type { RuntimeFiber } from "effect/Fiber";
-import type { AttachState, EditorSelectionSnapshot, LockFileCandidate } from "../shared/protocol.js";
-import type { ContextPlacement } from "../shared/config-options.js";
-import type { IdeConnection } from "../core/connection.js";
+import type { AttachState, EditorSelectionSnapshot, LockFileCandidate } from "../../../src/shared/protocol.js";
+import type { ContextPlacement } from "../../../src/shared/config-options.js";
+import type { IdeConnection } from "../../../src/core/connection.js";
 
 /** Contained failure held until a Pi UI context can deliver it. */
 export type PendingExtensionError = {

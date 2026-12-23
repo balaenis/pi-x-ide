@@ -3,12 +3,12 @@
 import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext } from "@earendil-works/pi-coding-agent" with {
   "resolution-mode": "import",
 };
-import { logExtensionError } from "../shared/errors.js";
-import { formatRangeMention } from "../shared/format.js";
-import { hasDirectWorkspaceMatch } from "../shared/paths.js";
-import type { AtMentionedParams, LockFileCandidate } from "../shared/protocol.js";
-import { IdeConnection, IdeConnectionTimeoutError, type IdeConnectionCallbacks } from "../core/connection.js";
-import { discoverIdeCandidates } from "../core/discovery.js";
+import { logExtensionError } from "../../../src/shared/errors.js";
+import { formatRangeMention } from "../../../src/shared/format.js";
+import { hasDirectWorkspaceMatch } from "../../../src/shared/paths.js";
+import type { AtMentionedParams, LockFileCandidate } from "../../../src/shared/protocol.js";
+import { IdeConnection, IdeConnectionTimeoutError, type IdeConnectionCallbacks } from "../../../src/core/connection.js";
+import { discoverIdeCandidates } from "../../../src/core/discovery.js";
 import { handleDiagnosticFixRequested } from "./diagnostics.js";
 import {
   discoverInstallCandidates,

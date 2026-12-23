@@ -5,7 +5,7 @@
   "description": "Private Pi CLI adapter workspace. The public npm package is staged separately.",
   "type": "module",
   "scripts": {
-    "build": "node scripts/build-pi-entry.mjs --entry ../../src/pi/index.ts --out dist/src/pi"
+    "build": "node scripts/build-pi-entry.mjs --entry src/index.ts --out dist/src/pi"
   },
   "dependencies": {
     "effect": "^3.22.0",

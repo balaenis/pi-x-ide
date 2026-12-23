@@ -6,9 +6,9 @@ import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const TEST_DIR = dirname(fileURLToPath(import.meta.url));
-const BUILD_SCRIPT = join(TEST_DIR, "../../packages/pi/scripts/build-pi-entry.mjs");
+const BUILD_SCRIPT = join(TEST_DIR, "../../../../packages/pi/scripts/build-pi-entry.mjs");
 const ENTRY_OUTPUT = "dist/src/pi/index.js";
-const ENTRY_INPUT = "src/pi/index.ts";
+const ENTRY_INPUT = "packages/pi/src/index.ts";
 
 interface BuildScriptModule {
   validateMetafile: (metafile: unknown) => void;

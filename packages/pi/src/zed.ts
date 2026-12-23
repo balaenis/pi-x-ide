@@ -9,11 +9,11 @@ import * as Fiber from "effect/Fiber";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent" with {
   "resolution-mode": "import",
 };
-import type { EditorSelectionSnapshot, SelectionRange } from "../shared/protocol.js";
-import { resolvePiConfigEnv } from "../shared/config.js";
-import { isWsl, normalizePathForHost } from "../shared/platform.js";
-import { snapshotKey } from "../shared/format.js";
-import { isPathInsideOrEqual } from "../shared/paths.js";
+import type { EditorSelectionSnapshot, SelectionRange } from "../../../src/shared/protocol.js";
+import { resolvePiConfigEnv } from "../../../src/shared/config.js";
+import { isWsl, normalizePathForHost } from "../../../src/shared/platform.js";
+import { snapshotKey } from "../../../src/shared/format.js";
+import { isPathInsideOrEqual } from "../../../src/shared/paths.js";
 import { clearLatestSelection, setLatestSelection } from "./selection.js";
 import type { PiIdeRuntime } from "./state.js";
 import { containPiError } from "./safety.js";

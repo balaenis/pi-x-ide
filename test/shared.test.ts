@@ -48,10 +48,10 @@ import { runEffect, runEffectOrThrow, runEffectSync } from "../src/shared/effect
 import { formatExtensionError, logExtensionError, setExtensionErrorReporter } from "../src/shared/errors.js";
 import * as Effect from "effect/Effect";
 import { discoverIdeCandidates } from "../src/core/discovery.js";
-import { clearLatestSelection, mergeIntoUserMessage, setLatestSelection } from "../src/pi/context.js";
-import { bindPiUiContext, flushPendingPiErrors, installPiErrorReporter, notifyPiError } from "../src/pi/safety.js";
-import { createRuntime } from "../src/pi/state.js";
-import { updateIdeUi } from "../src/pi/ui.js";
+import { clearLatestSelection, mergeIntoUserMessage, setLatestSelection } from "../packages/pi/src/context.js";
+import { bindPiUiContext, flushPendingPiErrors, installPiErrorReporter, notifyPiError } from "../packages/pi/src/safety.js";
+import { createRuntime } from "../packages/pi/src/state.js";
+import { updateIdeUi } from "../packages/pi/src/ui.js";
 
 const snapshot: EditorSelectionSnapshot = {
   source: "vscode",

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ExtensionRunner, SessionManager, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { registerContextHandlers, setLatestSelection } from "../src/pi/context.js";
-import { buildStatusText } from "../src/pi/ui.js";
-import { createRuntime } from "../src/pi/state.js";
+import { registerContextHandlers, setLatestSelection } from "../src/context.js";
+import { buildStatusText } from "../src/ui.js";
+import { createRuntime } from "../src/state.js";
 
 function fixture(sessionManager = SessionManager.inMemory()) {
   const runtime = createRuntime();

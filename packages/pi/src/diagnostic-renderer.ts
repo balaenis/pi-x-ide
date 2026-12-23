@@ -4,9 +4,9 @@ import type { ExtensionAPI, Theme, ThemeColor } from "@earendil-works/pi-coding-
   "resolution-mode": "import",
 };
 
-import { visibleWidth } from "../shared/display-width.js";
-import { toRelativeDisplayPath } from "../shared/paths.js";
-import type { IdeDiagnostic } from "../shared/protocol.js";
+import { visibleWidth } from "../../../src/shared/display-width.js";
+import { toRelativeDisplayPath } from "../../../src/shared/paths.js";
+import type { IdeDiagnostic } from "../../../src/shared/protocol.js";
 import { formatDiagnosticCode, formatRange } from "./diagnostics.js";
 import { DIAGNOSTIC_FIX_CUSTOM_TYPE, type DiagnosticFixDetails } from "./diagnostic-types.js";
 

@@ -11,7 +11,7 @@ import {
   safeRun,
   safeRunAsync,
   setExtensionErrorReporter,
-} from "../shared/errors.js";
+} from "../../../src/shared/errors.js";
 import type { PiIdeRuntime } from "./state.js";
 import { updateIdeUi } from "./ui.js";
 

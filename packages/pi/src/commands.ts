@@ -3,9 +3,9 @@
 import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext } from "@earendil-works/pi-coding-agent" with {
   "resolution-mode": "import",
 };
-import { resolvePiConfigEnv } from "../shared/config.js";
-import { formatRangeMention } from "../shared/format.js";
-import type { LockFileCandidate } from "../shared/protocol.js";
+import { resolvePiConfigEnv } from "../../../src/shared/config.js";
+import { formatRangeMention } from "../../../src/shared/format.js";
+import type { LockFileCandidate } from "../../../src/shared/protocol.js";
 import type { PiIdeRuntime } from "./state.js";
 import { runPiBoundary, runPiBoundaryAsync } from "./safety.js";
 import { buildWidget, updateIdeUi } from "./ui.js";

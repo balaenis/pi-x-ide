@@ -4,7 +4,7 @@ import type { ExtensionCommandContext, ExtensionContext } from "@earendil-works/
   "resolution-mode": "import",
 };
 import type { Effect } from "effect/Effect";
-import { runEffect } from "../shared/effect-runtime.js";
+import { runEffect } from "../../../src/shared/effect-runtime.js";
 import { containPiError } from "./safety.js";
 import type { PiIdeRuntime } from "./state.js";
 

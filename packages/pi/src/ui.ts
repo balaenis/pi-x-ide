@@ -3,13 +3,13 @@
 import type { ExtensionContext, ThemeColor } from "@earendil-works/pi-coding-agent" with {
   "resolution-mode": "import",
 };
-import { isStaleContextError, logExtensionError } from "../shared/errors.js";
-import { describeRanges } from "../shared/format.js";
+import { isStaleContextError, logExtensionError } from "../../../src/shared/errors.js";
+import { describeRanges } from "../../../src/shared/format.js";
 import { basename } from "node:path";
-import { EXT_CONFIG_NAME, getConfigEpoch, readPiConfigStatusDisplay } from "../shared/config.js";
-import { DEFAULT_STATUS_DISPLAY, type StatusDisplay } from "../shared/config-options.js";
-import { toRelativeDisplayPath } from "../shared/paths.js";
-import { truncateToWidth, visibleWidth } from "../shared/display-width.js";
+import { EXT_CONFIG_NAME, getConfigEpoch, readPiConfigStatusDisplay } from "../../../src/shared/config.js";
+import { DEFAULT_STATUS_DISPLAY, type StatusDisplay } from "../../../src/shared/config-options.js";
+import { toRelativeDisplayPath } from "../../../src/shared/paths.js";
+import { truncateToWidth, visibleWidth } from "../../../src/shared/display-width.js";
 import type { PiIdeRuntime } from "./state.js";
 
 const IDE_ICON = "⧉";

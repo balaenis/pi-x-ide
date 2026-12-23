@@ -8,16 +8,17 @@ import { fileURLToPath } from "node:url";
 import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext } from "@earendil-works/pi-coding-agent" with {
   "resolution-mode": "import",
 };
-import { registerPiIdeExtension } from "../src/pi/index.js";
-import { createRuntimeServicesLoaderForTests, type RuntimeServicesModule } from "../src/pi/runtime-loader.js";
-import { formatExtensionError } from "../src/shared/errors.js";
+import { registerPiIdeExtension } from "../src/index.js";
+import { createRuntimeServicesLoaderForTests, type RuntimeServicesModule } from "../src/runtime-loader.js";
+import { formatExtensionError } from "../../../src/shared/errors.js";
 
 const TEST_DIR = dirname(fileURLToPath(import.meta.url));
-// Compiled tests live in dist/test; safety.js is emitted next to other Pi modules.
-const SAFETY_JS_PATH = join(TEST_DIR, "../src/pi/safety.js");
-const PI_ENTRY_JS_PATH = join(TEST_DIR, "../src/pi/index.js");
-const PI_CHUNKS_DIR = join(TEST_DIR, "../src/pi/chunks");
-const COMMANDS_SOURCE_PATH = join(TEST_DIR, "../../src/pi/commands.ts");
+// Compiled tests live in dist/packages/pi/test. safety.js is the tsc emit; the entry is the esbuild bundle.
+const REPO_ROOT = join(TEST_DIR, "../../../..");
+const SAFETY_JS_PATH = join(TEST_DIR, "../src/safety.js");
+const PI_ENTRY_JS_PATH = join(REPO_ROOT, "packages/pi/dist/src/pi/index.js");
+const PI_CHUNKS_DIR = join(REPO_ROOT, "packages/pi/dist/src/pi/chunks");
+const COMMANDS_SOURCE_PATH = join(REPO_ROOT, "packages/pi/src/commands.ts");
 const HOST_PACKAGE_RUNTIME_IMPORT_RE =
   /(?:\bfrom\s*|\bimport\s*(?:\(\s*)?|\brequire\s*\(\s*)["']@earendil-works\/(?:pi-coding-agent|pi-tui)(?:\/[^"']*)?["']/;
 

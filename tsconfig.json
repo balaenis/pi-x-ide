@@ -16,6 +16,6 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["src/**/*.ts", "test/**/*.ts"],
-  "exclude": ["node_modules", "dist", "ide-plugins/vscode/out"]
+  "include": ["src/**/*.ts", "test/**/*.ts", "packages/pi/src/**/*.ts", "packages/pi/test/**/*.ts"],
+  "exclude": ["node_modules", "dist", "packages/pi/dist", "packages/pi-roam", "ide-plugins/vscode/out"]
 }

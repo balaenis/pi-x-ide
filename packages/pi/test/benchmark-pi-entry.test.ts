@@ -10,8 +10,8 @@ import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const TEST_DIR = dirname(fileURLToPath(import.meta.url));
-// Compiled tests live under dist/test; the script stays at the repo root scripts/.
-const BENCHMARK_SCRIPT = join(TEST_DIR, "../../scripts/benchmark-pi-entry.mjs");
+// Compiled tests live under dist/packages/pi/test; the script stays in the CLI workspace.
+const BENCHMARK_SCRIPT = join(TEST_DIR, "../../../../packages/pi/scripts/benchmark-pi-entry.mjs");
 const execFileAsync = promisify(execFile);
 
 interface BenchmarkModule {

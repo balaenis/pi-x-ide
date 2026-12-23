@@ -9,9 +9,9 @@ import {
   formatEditorContext,
   SYSTEM_REMINDER_TAG,
   SELECTED_CONTEXT_MARKER,
-} from "../shared/format.js";
-import { readPiConfigContextPlacement } from "../shared/config.js";
-import { DEFAULT_CONTEXT_PLACEMENT, type ContextPlacement } from "../shared/config-options.js";
+} from "../../../src/shared/format.js";
+import { readPiConfigContextPlacement } from "../../../src/shared/config.js";
+import { DEFAULT_CONTEXT_PLACEMENT, type ContextPlacement } from "../../../src/shared/config-options.js";
 import { AttachmentIndex, entriesSince, type AttachmentMatches } from "./attachment-index.js";
 import { DIAGNOSTIC_CONTEXT_MARKER } from "./diagnostics.js";
 import { runPiBoundary } from "./safety.js";

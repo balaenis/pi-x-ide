@@ -5,8 +5,8 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { DynamicBorder, showIdeSettings } from "../src/pi/config-ui.js";
-import { createRuntime } from "../src/pi/state.js";
+import { DynamicBorder, showIdeSettings } from "../src/config-ui.js";
+import { createRuntime } from "../src/state.js";
 import {
   AUTO_INSTALL_ENV_KEY,
   CONFIG_DIR_NAME,
@@ -15,7 +15,7 @@ import {
   resolvePiGlobalConfigPath,
   resolvePiProjectConfigPath,
   type IdeConfigSettings,
-} from "../src/shared/config.js";
+} from "../../../src/shared/config.js";
 
 type DialogResult = { action: "save"; settings: IdeConfigSettings; scope: "global" | "project" } | { action: "cancel" };
 

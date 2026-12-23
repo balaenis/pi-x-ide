@@ -83,11 +83,11 @@ export function validateMetafile(metafile) {
   const outputs = metafile.outputs;
   const entryKey = Object.keys(outputs).find((key) => {
     const output = outputs[key];
-    return output.entryPoint && normalizePath(output.entryPoint).endsWith("src/pi/index.ts");
+    return output.entryPoint && normalizePath(output.entryPoint).endsWith("packages/pi/src/index.ts");
   });
 
   if (!entryKey) {
-    throw new Error("esbuild metafile is missing the Pi entry output for src/pi/index.ts");
+    throw new Error("esbuild metafile is missing the Pi entry output for packages/pi/src/index.ts");
   }
 
   const heavyStaticOutputs = [];
