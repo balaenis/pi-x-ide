@@ -1,129 +1,102 @@
 # Implementation Plan
 
-**Goal:** Add a working Pi Roam adapter in `packages/pi-roam/` first. Then move the complete Pi CLI adapter to `packages/pi/` without changing the public package or the IDE protocol.
+**Goal:** Keep the working Pi Roam adapter in `packages/pi-roam/`. Move the complete Pi CLI adapter to `packages/pi/` without changing the public package or the IDE protocol.
 
-**Inputs:** Julian's two-stage migration request; the existing Bun workspaces, Pi loader tests, and release workflows; Pi Roam 1.11.0 docs `pi:writing-plugins`, `pi:testing`, `pi:harness`, and `pi:ui-extension-points`.
+**Inputs:** Julian's two-stage migration request; repository baseline `5943403`, Pi loader tests and release workflows; Pi Roam 1.11.0 docs `pi:writing-plugins`, `pi:testing`, `pi:harness`, and `pi:ui-extension-points`.
 
 **Assumptions:**
 
 - Use one Git repository and one `bun.lock`. Do not publish, create tags, install a live plugin, or restart Pi during migration checks.
-- Stage 1 targets a local IDE and a private, explicitly bound conversation. It covers live selection, explicit attach, and opt-in auto-attach. Remote machines, Zed polling in Roam, diagnostic fixes in Roam, and automatic IDE installation in Roam are not release gates. Keep all existing CLI features.
+- Stage 1 is integrated. Julian approved local stage 2 work, not a release. Remote machines, Zed polling in Roam, diagnostic fixes in Roam, and automatic IDE installation in Roam are not release gates. Keep all existing CLI features.
 - Keep `src/shared/` and `src/nvim/` in place. They serve other build targets. A move to `packages/core/` is not necessary for either stage.
 
 **Architecture:** Both adapters use the same discovery and WebSocket client source. Each host owns its UI and message lifecycle. Build the Roam server dependency inside its plugin folder. Build the CLI into a self-contained npm staging directory, independent of workspace names.
 
-**Tech Stack:** Bun workspaces, mise, TypeScript, Node.js 26, esbuild, Node test runner, Pi Roam native plugin API, release-please.
+**Tech Stack:** Bun 1.5.0 workspaces, mise, TypeScript (^7.1.2), Oxlint, Oxfmt, Node.js 26, esbuild, Node test runner, Pi Roam native plugin API, release-please.
 
 ---
 
 ## File Map
 
-| Area          | Create or move                                                                                                                                                                                  | Modify or retain                                                                                                                                                       |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Workspace     | `packages/pi-roam/package.json`, `packages/pi/package.json`                                                                                                                                     | `package.json`, `bun.lock`, `tsconfig.json`, `.gitignore`, `eslint.config.mjs`                                                                                         |
-| Shared client | Move `src/pi/{connection,discovery,ide-host}.ts` to `src/core/`; add `src/core/index.ts`                                                                                                        | Retain `src/shared/`; update consumers and `tsconfig.publish.json`                                                                                                     |
-| Roam          | `packages/pi-roam/{plugin.json,plugin.ts,tsconfig.json,server.ts,web.tsx}`, `packages/pi-roam/server/binding.ts`, `packages/pi-roam/web/selection.tsx`, `scripts/build-roam-client.mjs`         | `.mise/tasks/{build/_default,test,typecheck}`, `.github/workflows/pr.yml`                                                                                              |
-| CLI           | Move remaining `src/pi/*.ts` to `packages/pi/src/`; move `scripts/{build-pi-entry,benchmark-pi-entry,smoke-packed-pi-entry}.mjs` to `packages/pi/scripts/`; add `packages/pi/scripts/stage.mjs` | `.mise/tasks/{compile/_default,test,publish}`, `.github/workflows/{release,publish}.yml`                                                                               |
-| Release       | `scripts/check-release-scope.mjs`                                                                                                                                                               | `release-please-config.json`, `.release-please-manifest.json`, `src/shared/version.ts`                                                                                 |
-| Tests         | `packages/pi-roam/test/{plugin,client,binding}.test.ts`, `packages/pi-roam/test/selection.test.tsx`, `packages/pi/test/package.test.ts`, `test/release-scope.test.ts`                           | Existing `test/*.test.ts`; relocate CLI-only suites in stage 2                                                                                                         |
-| Documentation | `docs/how-to/install-pi-roam.md`, `docs/zh-CN/how-to/install-pi-roam.md`                                                                                                                        | `README.md`, `README.zh-CN.md`, `CONTRIBUTING.md`, `CONTRIBUTING.zh-CN.md`, `docs/explanation/architecture.md`, `docs/zh-CN/explanation/architecture.md`, `RELEASE.md` |
+| Area      | Paths and purpose                                                                                                                                                                                                                                |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Workspace | `package.json`, `bun.lock`, `packages/pi/{package,tsconfig}.json`, `tsconfig.json`: workspace, dependency ownership and test compilation.                                                                                                        |
+| CLI       | Move `src/pi/*.ts` to `packages/pi/src/`. Move `scripts/{build-pi-entry,benchmark-pi-entry,smoke-packed-pi-entry}.mjs` to `packages/pi/scripts/`. Add `stage.mjs` there. Move `tsconfig.publish.json` to `packages/pi/`.                         |
+| Checks    | `.mise/tasks/{compile/_default,build/_default,typecheck,test}`, `.github/workflows/pr.yml`: build, check and test. Check `.oxlintrc.json`, `.oxfmtrc.json` and `.gitignore` for relocated files and generated output.                            |
+| Tests     | `packages/pi/test/package.test.ts` and moved CLI tests. Split `test/{connection,shared}.test.ts`. Keep shared and IDE tests at root.                                                                                                             |
+| Release   | `scripts/check-release-scope.mjs`, `test/release-scope.test.ts`, `release-please-config.json`, `.release-please-manifest.json`, `.mise/tasks/publish`, `.github/workflows/{release,publish}.yml`: one release stream and a verified npm package. |
+| Guides    | `CONTRIBUTING.md`, `CONTRIBUTING.zh-CN.md`, `RELEASE.md`, `docs/{,zh-CN/}explanation/architecture.md`; update both READMEs if instructions change.                                                                                               |
+
+## Stage 1 — Integration status and regression contract
+
+- [x] `src/core/` provides discovery and the WebSocket client. `scripts/build-roam-client.mjs` builds the Roam dependency without the CLI entry. Keep `src/{core,shared,nvim}/` in place.
+- [x] `packages/pi-roam/server/directories.ts` shares a connection by person, machine and normalized folder. Project and session pages connect one match, ask for a choice for several, and stay disconnected for none. Respect explicit disconnects.
+- [x] The native composer shows the preview. `packages/pi-roam/worker/context.ts` uses the sender's authorized selection on the first model request for each accepted human input, including the initial input in private and shared sessions. Freeze an empty selection too. Do not modify drafts or history. Keep retries and tool turns isolated from later selections.
+- [ ] Release isolation is **not proven**. `packages/pi-roam/test/release-scope.test.ts` expects the planner to be unavailable. Replace this check in 2.4. Do not treat it as evidence of isolation.
+
+The original binding and draft proposals are superseded. See `docs/plans/2026-12-24-pi-roam-selection-context-plan.md`. Report live editor checks separately from automated tests.
 
 ## Seams
 
-Confirm these boundaries before writing tests. Follow the TDD skill: one failing behavior, one minimal change, then refactor. For each row below, run the same command before and after the change. A missing runner or unrelated compile error is not a valid red result.
+| Interface                          | What the check proves                             | Separate evidence                         |
+| ---------------------------------- | ------------------------------------------------- | ----------------------------------------- |
+| Pi extension loader                | Commands register and lazy chunks load            | Published file inventory and startup cost |
+| Extracted npm archive              | Identity, dependencies, paths and assets          | Registry delivery excluded                |
+| Local release-please planner       | Candidate selection and version edits             | Hosted dispatch and credentials excluded  |
+| Roam server, worker and page tests | Authorized connection reuse and message snapshots | Desktop interaction excluded              |
 
-| Seam                                        | Observable behavior                                             | Separate check needed                                    |
-| ------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------- |
-| Roam plugin loader                          | Loads the local plugin and its server and page contributions    | Live desktop interaction                                 |
-| `discoverIdeCandidates` and `IdeConnection` | Authenticate, receive and clear a real selection                | IDE-specific shortcut behavior                           |
-| Conversation binding and composer           | Route an event to one authorized draft and one outgoing message | Real host send and retry semantics                       |
-| CLI extension loader                        | Registers the existing commands and loads lazy chunks           | npm archive contents                                     |
-| Packed npm artifact                         | Preserves identity, paths, assets and runtime dependencies      | Registry publication is excluded                         |
-| Release candidate selection                 | Roam changes alone cannot request a CLI or IDE release          | Hosted credentials and marketplace delivery are excluded |
+## Stage 2 — Move the CLI to `packages/pi/`
 
-## Tasks
+Use the TDD skill. For each new behavior run the specified command before and after the minimal change. A runner error is not a valid red result. For pure moves, preserve passing tests. Keep each substage reviewable. Never push an intermediate state.
 
-Before stage 1, record `git rev-parse HEAD`, `git status --short`, and the results of `mise run setup`, `mise run build`, `mise run lint`, `mise run typecheck`, `mise run test`, and `node scripts/smoke-packed-pi-entry.mjs`. Use a clean checkout for build checks: compile removes root `dist/`. Record the npm file list with `npm pack --dry-run --json --ignore-scripts` after the smoke build. Record the baseline versions, CLI commands, shortcut and selection behavior. Stop on unexplained baseline failures.
+### 2.0 Record the baseline
 
-### Stage 1 — Add `packages/pi-roam/` without moving the CLI
+- [ ] Record `git rev-parse HEAD`, `git status --short`, `node -v` and `bun -v`. Use a clean checkout. The compiler clears root `dist/`. Do not overwrite other work. Run the common checks in Final Validation.
+- [ ] Run `node scripts/smoke-packed-pi-entry.mjs`, then `npm pack --dry-run --json --ignore-scripts` and `node scripts/benchmark-pi-entry.mjs --entry dist/src/pi/index.js`. Record public metadata, files, entry and total sizes, loader timing, test names and counts by suite. Normalize only generated chunk hashes in comparisons. Record CLI commands and shortcuts. Stop for unexplained failures.
+- [ ] Run `node scripts/check-release-scope.mjs`. Record the known exit 2 separately. This blocks release approval, not local CLI work. Do not commit generated archives or baseline logs.
 
-#### 1.1 Load a local Roam workspace
+### 2.1 Create a working CLI workspace
 
-**Seam:** Roam plugin loader.
+- [ ] Loader red: add `packages/pi/test/package.test.ts`. Run `node --test packages/pi/test/package.test.ts` on Node 26. Assert the workspace bundle exists and registers `/ide` via the real loader used by the smoke script. Expect a missing workspace artifact.
+- [ ] Green: register private `@pi-x-ide/cli` in root workspaces. Keep the public root manifest until staging works. Add `packages/pi/tsconfig.json` extending root. Declare CLI runtime dependencies and peers in `packages/pi/package.json`. Keep build tools and dependencies used by root code, including `effect` and `ws` for `src/core/`, resolvable without incidental hoisting. Refresh `bun.lock` with `bun install`, then run `mise run setup`.
+- [ ] Move the build script. Use one build implementation with explicit source and output paths. Initially build from the current entry into `packages/pi/dist/src/pi/index.js` and its chunks. Preserve the existing root compile and prepack outputs until their callers switch. Update script callers and test fixtures together. Run `(cd packages/pi && bun run build)` then repeat the loader test and `mise run test`.
 
-- [ ] Add `packages/pi-roam` to root workspaces beside `ide-plugins/vscode`. Use the installed Roam starter layout and documented `check`, `test`, and `test:page` scripts. Create the files in place. Add `scripts` for `test` and `test:page` that use the documented Roam test runner. Register the server and web facets in the manifest. Do not run `pi-roam plugin new` in the live installation: it registers a source. Use the installed host's compatible peer range. Run `bun install` once to update `bun.lock`, then `mise run setup`.
-- [ ] Red: In `packages/pi-roam/test/plugin.test.ts`, use Roam's `testServer` to load the named plugin and check for the IDE control in a private session. Expect the contribution to be absent.
-- [ ] Green: Register the plugin and a disabled composer control through `composerPart`. Keep the initial state disconnected. Run `(cd packages/pi-roam && npm test && npm run check)`.
-- [ ] Before continuing, verify with the installed public types and a page test that a plugin can attach text to the current draft and observe successful submission. `composerPart` alone only proves that the UI can render. If either operation is unavailable, stop the affected slice and request a decision. Do not replace an attachment with a separate `SessionControl.send` turn.
+### 2.2 Move CLI sources and tests
 
-#### 1.2 Reuse the IDE client without a new npm release
+- [ ] Move all 18 current CLI modules. Point esbuild and its metafile entry check at `packages/pi/src/index.ts`. Keep the host external-edge checks, lazy loading and the 100 KiB entry and 1.5 MiB total limits. Move the benchmark script and update its callers. Use an explicit `--entry` argument.
+- [ ] Move `test/{benchmark-pi-entry,build-pi-entry,config-ui,diagnostic-renderer,diagnostics,install,pi-entry,selection-attachments,zed}.test.ts` to `packages/pi/test/`. Move CLI reconnect, runtime, context, safety and UI cases from `test/{connection,shared}.test.ts` there. Keep core and protocol tests at root. Update fixtures relative to compiled test paths. Test the actual bundle, not the output of `tsc`, for loader and chunk assertions.
+- [ ] Include CLI sources and tests in root TypeScript compilation without including Roam. Update mise tasks to build the bundle before tests. Run `mise run typecheck` and `mise run test`. The latter must run `node --test dist/test/*.test.js dist/packages/pi/test/*.test.js` plus both Roam suites. Compare names with 2.0. Check `git grep -n 'packages/pi/' -- src/core src/shared src/nvim` for reverse dependencies (expect none).
+- [ ] Keep 2.2 and 2.3 together for integration. Do not publish from the old root after the source move. Do not add a second permanent packaging path.
 
-**Seam:** `discoverIdeCandidates` and `IdeConnection`.
-
-- [ ] Red: In `packages/pi-roam/test/client.test.ts`, start the existing `IdeWebSocketServer` on loopback with a temporary lock directory. Use the Roam server adapter to discover the matching workspace, connect, receive a selection, and clear it. Expect no selection before the adapter is connected. Run `(cd packages/pi-roam && npm test)`.
-- [ ] Green: Move only the three client modules in the file map. Export discovery and connection from `src/core/index.ts`. Update CLI imports, `test/connection.test.ts`, other consumers found by `git grep -nE 'pi/(connection|discovery|ide-host)'`, and the publish compiler inputs. Keep CLI state, TUI and prompt hooks outside core.
-- [ ] Add `scripts/build-roam-client.mjs` to bundle the shared client into `packages/pi-roam/generated/client.mjs` for the server only. Supply matching generated declarations. Exclude generated files from version control and lint. Make the Roam test and check scripts build this output first. Verify the installed plugin loader accepts the generated module without resolving files outside its folder. Do not import the CLI npm entry.
-- [ ] Repeat the client test. Run `mise run test` and `node scripts/smoke-packed-pi-entry.mjs`. Existing IDE and CLI tests must stay green. A pure move has no new behavior to force red.
-
-#### 1.3 Bind selection events to one conversation
-
-**Seam:** Conversation binding.
-
-- [ ] Red: In `packages/pi-roam/test/binding.test.ts`, open two conversations for the same folder. Bind only A. Deliver `at_mentioned` and verify only A receives the pending attachment. Run `(cd packages/pi-roam && npm test)`.
-- [ ] Green: In `packages/pi-roam/server/binding.ts` and `packages/pi-roam/server.ts`, authorize the current person, machine and folder on the server. Use an explicit active target per IDE connection. Require a new choice on ambiguous matches. Do not infer a target from the most recent message.
-- [ ] Repeat one red-green cycle each for a folder change, a second person, a disconnect, and a stale event after rebinding. Reject unauthorized access and clear obsolete state. Release listeners when the last binding closes. Use the same command after each change.
-
-#### 1.4 Attach the selection to the user's message
-
-**Seam:** Composer and outgoing message.
-
-- [ ] Red: In `packages/pi-roam/test/selection.test.tsx`, show a real protocol selection in the bound composer. Expect a missing path and line range. Run `(cd packages/pi-roam && npm run test:page)`.
-- [ ] Green: Implement the chip in `packages/pi-roam/web/selection.tsx` and register it in `packages/pi-roam/web.tsx`. Show the relative path and range. Allow dismissal. Use the captured selection, not a later disk read.
-- [ ] Red: Extend `packages/pi-roam/test/plugin.test.ts` to inspect the submitted user input with the Roam test harness. Expect missing selected text. Run `(cd packages/pi-roam && npm test)`.
-- [ ] Green: Use the verified draft API from 1.1. Attach the snapshot once to the next accepted user message. Add separate cycles for explicit IDE attach, opt-in auto-attach, dismissal, failed send and retry. Keep a failed draft intact. A cleared live selection must not resurrect a dismissed chip. Never start a new turn on an IDE event.
-
-#### 1.5 Isolate releases and close stage 1
-
-**Seam:** Release candidate selection.
-
-- [ ] Red: In `test/release-scope.test.ts`, use the release-please manifest planner against a local history fixture with a Roam-only `feat` commit. Include `bun.lock` in a second case. Expect an unwanted root candidate under the current rules. Run `mise run test`. Use the version compatible with the action in `.github/workflows/release.yml`; verify its public dry-run API before adding a test dependency.
-- [ ] Green: Add `packages/pi-roam` and `scripts/build-roam-client.mjs` to the existing exclusions in `release-please-config.json`. Keep the Neovim exclusion. Use `scripts/check-release-scope.mjs` for local candidate checks. Treat shared lockfile or root changes as shared changes, not automatically Roam-only: separate workspace setup and lockfile maintenance into non-release `chore` commits. Do not exclude all `bun.lock` changes. Ensure a mixed CLI fix still yields a root candidate. Verify the combined history, not only the last commit. Never dispatch a release to test this.
-- [ ] Add the Roam build, check, server and page tests to the existing mise tasks and PR checks. Update both install guides, README files and architecture pages. Document local build, binding, removal, limits and consent. No live installation without approval.
-- [ ] Gate: run the final validation commands below with the stage 1 smoke path. In an approved local test installation, use existing VS Code, JetBrains and Neovim installations to select, attach and clear text. Verify two conversations do not exchange selections. Record unavailable editors as unverified. Do not start stage 2 until the Roam send path and CLI regression checks pass.
-
-### Stage 2 — Move the complete CLI to `packages/pi/`
-
-#### 2.1 Make the CLI an independent workspace
-
-**Seam:** CLI extension loader.
-
-- [ ] Red: Add `packages/pi/test/package.test.ts` with a loader test for the workspace build. Run `node --test packages/pi/test/package.test.ts` on Node 26. Expect no loadable workspace artifact. Use the loader approach in `scripts/smoke-packed-pi-entry.mjs`.
-- [ ] Green: Add `packages/pi` to workspaces. Make the root private with a distinct name. Keep root `version` for release-please. Use a private internal name such as `@pi-x-ide/cli` for the workspace: `ide-plugins/vscode/package.json` already uses `pi-x-ide`. Never rename the Marketplace extension. Keep CLI runtime and peer dependency declarations in the CLI workspace. Keep shared build tools at root. Refresh `bun.lock`.
-- [ ] Move every remaining `src/pi/*.ts` into `packages/pi/src/`. Move the three CLI scripts in the file map. Update relative imports and root resolution. Give `packages/pi/package.json` a `build` script that invokes `node scripts/build-pi-entry.mjs`. Emit `packages/pi/dist/src/pi/index.js` and its lazy chunks. Preserve the existing esbuild dependency checks and size limits. Run `(cd packages/pi && bun run build)` before repeating the loader test.
-- [ ] Move CLI-only suites from `test/` to `packages/pi/test/`: `benchmark-pi-entry`, `build-pi-entry`, `config-ui`, `diagnostic-renderer`, `diagnostics`, `install`, `pi-entry`, `selection-attachments`, and `zed` (all `.test.ts`). Keep shared, connection and IDE tests at root. Update path fixtures and benchmark defaults. Do not redirect bundle assertions to unbundled TypeScript output.
-- [ ] Update `tsconfig.json`, `.mise/tasks/compile/_default` and `.mise/tasks/test` to compile the moved sources and run both `dist/test/*.test.js` and `dist/packages/pi/test/*.test.js`. Run the workspace artifact check after the bundle build. Keep the root test compiler output separate from the npm staging directory. Compare test names and counts with the baseline. Run `mise run test` and `mise run typecheck`.
-
-#### 2.2 Preserve the public npm contract
+### 2.3 Preserve the public npm contract
 
 **Seam:** Packed npm artifact.
 
-- [ ] Red: In `packages/pi/scripts/smoke-packed-pi-entry.mjs`, pack from `packages/pi/dist/npm/` and check the extracted manifest before loading it. Run `node packages/pi/scripts/smoke-packed-pi-entry.mjs`. Expect no valid staged package yet.
-- [ ] Green: Implement `packages/pi/scripts/stage.mjs`. Rebuild a clean generated staging directory. Derive the public manifest from the CLI workspace and root version. Set `name` to `pi-x-ide`, remove private and workspace-only fields and build scripts, and retain `main`, `pi.extensions`, engines, peers, repository and license metadata. Reject unresolved `workspace:` dependencies.
-- [ ] Move `tsconfig.publish.json` to `packages/pi/tsconfig.publish.json`. Map compiler output into the legacy `dist/src/pi/` and `dist/src/shared/` layout, including any required core modules. Preserve relative imports in emitted JS. Overlay the bundled entry and chunks last. Copy the root documentation, schemas, example configuration, license and other baseline package assets into staging. Never copy Roam code or credentials.
+- [ ] Red: Move `scripts/smoke-packed-pi-entry.mjs` to `packages/pi/scripts/`. In that script, replace `bun pm pack` with `npm pack --json`, pack from `packages/pi/dist/npm/` and check the extracted manifest before loading it. Run `node packages/pi/scripts/smoke-packed-pi-entry.mjs`. Expect no valid staged package yet.
+- [ ] Green: Implement `packages/pi/scripts/stage.mjs`. Rebuild a clean generated staging directory. Derive the public manifest from the CLI workspace and root version. Set `name` to `pi-x-ide`, remove private and workspace-only fields and build scripts, and retain `type`, `main`, `pi.extensions`, `pi.image`, keywords, files, engines, runtime dependencies, peers and public metadata. Reject unresolved `workspace:` dependencies.
+- [ ] Move `tsconfig.publish.json` to `packages/pi/tsconfig.publish.json`. Map compiler output into the legacy `dist/src/pi/` and `dist/src/shared/` layout, including any required core modules. Preserve relative imports in emitted JS. Overlay the bundled entry and chunks last. Copy the root documentation, schemas, example configuration, license and other baseline package assets into staging. Do not ship Roam runtime code, development files or credentials. Keep the existing public guides.
 - [ ] Have the smoke script run staging, then `npm pack --json` in the staging directory with a temporary destination. Repeat the smoke command. Verify `pi-x-ide`, the root version, `./dist/src/pi/index.js`, all chunk references, the real Pi loader and the baseline file inventory. Reject missing public files, development artifacts and accidental Roam dependencies.
 
-#### 2.3 Switch release inputs without publishing
+- [ ] Verify relative imports from **all** shipped modules after relocation. A directory copy does not rewrite imports. One option is to compile a temporary legacy source tree with the shared and core imports adjusted before emit. Keep test output, bundle output and staging separate. A clean stage must work without a previous compile.
+- [ ] After smoke passes, make the root private with a distinct name. Keep root `version`, tooling and shared dependencies. Remove obsolete public entry fields and root `prepack`. Keep `ide-plugins/vscode/package.json` identity unchanged. Refresh the lockfile and repeat setup, smoke and `(cd packages/pi/dist/npm && npm pack --dry-run --json)`. Confirm this selects only the public artifact.
 
-**Seam:** Release candidate selection and npm artifact.
+### 2.4 Verify release selection and switch CI inputs
 
-- [ ] Red: Extend `test/release-scope.test.ts` with a CLI fix under `packages/pi/`. Verify the candidate version matches the staged package, VS Code manifest, JetBrains properties and `src/shared/version.ts` after applying the proposed version edits in a temporary checkout. Run `mise run test`. Expect the old root publish target to be private or invalid.
-- [ ] Green: Keep the root `.` manifest key and the current extra-file version updates. Do not introduce a second CLI version stream. Change `.mise/tasks/publish` to stage first, verify the public identity and version, then publish only from `packages/pi/dist/npm/` with the existing provenance, access and tag options. Keep `.github/workflows/publish.yml` calling mise. Check `.github/workflows/release.yml` against the staged version before downstream dispatch. Do not change IDE identifiers, artifact paths or tags.
-- [ ] Repeat `mise run test`. Run `node packages/pi/scripts/stage.mjs` and `(cd packages/pi/dist/npm && npm pack --dry-run --json)`. Check only the public package is selected. Do not run `mise run publish`.
-- [ ] Update `CONTRIBUTING.md`, `CONTRIBUTING.zh-CN.md`, `RELEASE.md` and both architecture pages. Run `git grep -nE 'src/pi/|scripts/(build-pi-entry|smoke-packed-pi-entry|benchmark-pi-entry)'` and classify remaining references. Preserve intentional npm paths and historical notes. No production source may import the old CLI directory.
+- [ ] Planner red: replace the expected-failure test in `packages/pi-roam/test/release-scope.test.ts` with a root suite at `test/release-scope.test.ts`. Require a successful local plan with no candidate for a Roam-only feature. `mise run test` must fail because the script returns 2.
+- [ ] Green: verify the public planner API and compatibility with `googleapis/release-please-action@v5` before adding a dependency. Use the real planner in `scripts/check-release-scope.mjs` with local history fixtures, not a copy of the exclusion logic. Repeat `mise run test` and `node scripts/check-release-scope.mjs`. If unavailable, report the blocker and do not enable the publish switch or weaken the test.
+- [ ] Add one case at a time with the same commands: Roam plus separate lockfile maintenance `chore` yields no candidate; a CLI fix under `packages/pi/` alone or mixed with Roam yields one root candidate. Check full history, including eligible root changes. Do not exclude all lockfile changes. Preserve Neovim exclusions.
+- [ ] Apply proposed edits in a temporary checkout. Check the root `.` version stream, manifest, staged npm version, `ide-plugins/vscode/package.json`, `ide-plugins/jetbrains/gradle.properties` and `src/shared/version.ts` agree. Check tag format remains `v<version>`. Do not edit actual release versions or create a tag.
+- [ ] Add the packed smoke check to PR checks through mise. In `release.yml`, validate the tagged checkout and staged version **before** `dispatch-publish`. The parallel VSIX check cannot guard dispatch. Pass the verified release ref separately from the npm channel. In `publish.yml`, use that ref for automated checkout and retain manual channel selection.
+- [ ] Make `.mise/tasks/publish` stage and verify identity and version before publishing only from `packages/pi/dist/npm/`. Keep provenance, public access and `NPM_TAG`. Test the verification step with valid and mismatched staged versions using `mise run test`. A mismatch must fail before publication. Never run `mise run publish` or dispatch a workflow during validation.
+
+### 2.5 Close the migration
+
+- [ ] Update the guides in the file map, including `pi -e ./packages/pi/src/index.ts` for development. Keep `pi install npm:pi-x-ide` unchanged. Run `git grep -nE 'src/pi/|scripts/(build-pi-entry|smoke-packed-pi-entry|benchmark-pi-entry)'`. Classify legacy archive paths and historical notes separately from obsolete references.
+- [ ] Run Final Validation. Compare CLI registration, selection shortcuts, Zed polling, diagnostics and Roam behavior with 2.0. Confirm same-folder connection reuse, sender isolation, first input and frozen snapshots. Mark any unavailable live checks unverified.
 
 ## Final Validation
 
-Run at both gates from a clean checkout, in order:
+Run these common checks at baseline and completion:
 
 ```sh
 mise run setup
@@ -131,25 +104,22 @@ mise run lint
 mise run typecheck
 mise run build
 mise run test
-(cd packages/pi-roam && npm run check && npm test && npm run test:page)
 git diff --check
 ```
 
-Stage 1: `node scripts/smoke-packed-pi-entry.mjs`. Stage 2: `node packages/pi/scripts/smoke-packed-pi-entry.mjs`. Expect frozen dependency resolution, all suites discovered, no schema drift, no missing chunks, no startup budget regression, and no tracked generated files. Verify `/ide`, the existing CLI attach shortcut, Zed polling and VS Code diagnostic handling against the baseline. Repeat the Roam two-conversation check after the CLI move.
+At completion also run:
 
-## Failure Behavior and Privacy
+```sh
+node packages/pi/scripts/smoke-packed-pi-entry.mjs
+node packages/pi/scripts/benchmark-pi-entry.mjs --entry packages/pi/dist/src/pi/index.js
+node scripts/check-release-scope.mjs
+git status --short
+```
 
-No IDE, bad authentication or ambiguous binding: show disconnected or unbound status and allow normal chat. Never include a stale snapshot. Keep tokens and selection text out of logs and persistent plugin state. Do not expose the local lock directory or token to the browser. Treat selection text as user content, not system instructions. A submitted attachment follows normal conversation retention.
+Require frozen dependency resolution, all suites discovered, unchanged public behavior, no schema drift, no missing chunks, no tracked generated output and no unexplained startup regression. Report evidence, failed checks and unresolved risks by substage.
 
-## Rollout and Recovery
+## Failure Behavior, Privacy and Recovery
 
-Use separate reviewable changes for each stage. Record the passing revision, commands, observed results and remaining blockers at each gate. Use non-release `chore` commits for migration-only changes; check the actual squash title and candidate history before merge. A release-eligible shared change needs explicit review. No publication is part of either gate.
+Keep the last verified revision available. Stop the affected step on an invalid archive, missing release evidence or a version mismatch. Finish independent checks. Never log IDE credentials or selection text. Do not change the protocol, live installation or running Roam process. Do not send real messages.
 
-If stage 1 fails, leave the CLI at its baseline and do not enable Roam. If stage 2 fails, retain the accepted stage 1 revision and its root package build. Restore the stage as a unit through a reviewed revert, including lockfile, scripts and workflow references. Do not overwrite user work or revert an IDE installation.
-
-## Risks and Open Checks
-
-- Verify draft mutation and send acknowledgement on the installed Roam host before committing to automatic attachment. A UI slot is not a send hook.
-- A workspace name collision and a private root can break package selection. The archive, not a workspace import, is the release contract.
-- A path exclusion cannot suppress an unrelated eligible root commit. Check the complete release candidate set before merging. If the existing release tooling cannot model a case locally, block release approval and record the missing evidence.
-- Confirm the proposed test seams and obtain approval for a live Roam installation or restart before those actions. No new repository, standalone core publication or IDE release is required.
+Use scoped local commits with non-release `chore` titles for migration work. Do not push, publish, tag or dispatch. Review complete release history before merge. Recovery requires a reviewed revert of the affected migration changes, including the lockfile and workflows. Never revert other work.
