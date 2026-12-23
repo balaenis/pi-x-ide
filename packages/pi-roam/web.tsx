@@ -44,7 +44,7 @@ function IdeStatusPart({ where }: ComposerButtonProps) {
 	const preview = projectData?.preview ?? null;
 	const projectPreview = !inSession && projectData?.status === "connected" ? preview : null;
 	const shown = inSession ? sessionSelection : projectPreview;
-	const lines = shown === null || shown === undefined ? 0 : shown.endLine - shown.startLine + 1;
+	const lines = shown === null || shown === undefined || !shown.hasSelection ? 0 : shown.endLine - shown.startLine + 1;
 	const { t } = useMessages(messages);
 	const active = inSession
 		? sessionHold.kind === "ready"

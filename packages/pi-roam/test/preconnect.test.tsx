@@ -36,10 +36,15 @@ const served = {
 				const folder = self.writable(workspace === beta ? "F:\\other" : "F:\\lab");
 				const unavailable = self.writable<string | null>(null);
 				const status = self.writable<"disconnected" | "connected" | "unbound">("disconnected");
-				const preview = self.writable<{ path: string; startLine: number; endLine: number } | null>(null);
+				const preview = self.writable<{
+					path: string;
+					startLine: number;
+					endLine: number;
+					hasSelection: boolean;
+				} | null>(null);
 				showPreview.set(mount, () => {
 					status.set("connected");
-					preview.set({ path: "src/app.ts", startLine: 4, endLine: 4 });
+					preview.set({ path: "src/app.ts", startLine: 4, endLine: 4, hasSelection: true });
 				});
 				return {
 					status: self.derive([status], ([value]) => value),
@@ -72,9 +77,13 @@ const sessionServed = {
 				const enabled = self.writable(false);
 				const autoAttach = self.writable(false);
 				const bound = self.writable<string | null>(null);
-				const selection = self.writable<{ path: string; text: string; startLine: number; endLine: number } | null>(
-					null,
-				);
+				const selection = self.writable<{
+					path: string;
+					text: string;
+					startLine: number;
+					endLine: number;
+					hasSelection: boolean;
+				} | null>(null);
 				return {
 					status: self.derive([status], ([value]) => value),
 					enabled: self.derive([enabled], ([value]) => value),

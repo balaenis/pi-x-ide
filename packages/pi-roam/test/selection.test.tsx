@@ -18,6 +18,7 @@ const selection: CapturedSelection = {
 	text: "const value = 1;",
 	startLine: 10,
 	endLine: 12,
+	hasSelection: true,
 };
 
 const model: {
@@ -58,6 +59,18 @@ it("shows the relative path and line range and lets the person dismiss it", asyn
 	assert.ok(await page.screen.findByText("src/app.ts#L10-L12"));
 	await page.user.click(page.screen.getByRole("button", { name: "Dismiss selection" }));
 	assert.equal(page.screen.queryByText("src/app.ts#L10-L12"), null);
+});
+
+it("shows no chip when only a file is open and no line is selected", async () => {
+	page = await open();
+	reset({
+		selection: { path: "AGENTS.md", text: "", startLine: 1, endLine: 1, hasSelection: false },
+		autoAttach: true,
+	});
+	page.render(<Field />);
+	await page.screen.findByRole("textbox");
+	assert.equal(page.screen.queryByText(/AGENTS\.md/), null);
+	assert.equal(page.screen.queryByRole("button", { name: "Dismiss selection" }), null);
 });
 
 it("attaches the captured text once when the person asks", async () => {

@@ -179,6 +179,7 @@ it("keeps the notification text and ignores a late event from the previous socke
 		text: "const value = 1;",
 		startLine: 10,
 		endLine: 10,
+		hasSelection: true,
 	});
 
 	server.broadcast({
@@ -195,7 +196,13 @@ it("keeps the notification text and ignores a late event from the previous socke
 	const second = waitFor(client, (value) => value?.ranges[0]?.text === "second snapshot");
 	await client.connect();
 	await second;
-	assert.deepEqual(client.captured, { path: "src/app.ts", text: "second snapshot", startLine: 3, endLine: 5 });
+	assert.deepEqual(client.captured, {
+		path: "src/app.ts",
+		text: "second snapshot",
+		startLine: 3,
+		endLine: 5,
+		hasSelection: true,
+	});
 	let late = false;
 	const stop = client.onSelection(() => {
 		late = true;
@@ -237,6 +244,13 @@ it("formats the model block with the real IDE source and the CLI text for every 
 	const opened = waitFor(client, (value) => value?.ranges.length === 0);
 	server.broadcast({ jsonrpc: "2.0", method: "selection_changed", params: current });
 	await opened;
+	assert.deepEqual(client.captured, {
+		path: "src/app.ts",
+		text: "",
+		startLine: 1,
+		endLine: 1,
+		hasSelection: false,
+	});
 	assert.equal(
 		client.block,
 		`${open}The user currently has \`${snapshot.filePath}\` open in vscode. This may or may not be relevant.\n${end}`,

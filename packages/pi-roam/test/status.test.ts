@@ -39,6 +39,14 @@ describe("IDE status label", () => {
 			false,
 		);
 	});
+
+	it("shows only the open file when no line is selected", () => {
+		assert.equal(statusButtonText({ connected: true, lines: 0 }), "");
+		assert.equal(
+			statusDetail({ connected: true, lines: 0, path: "AGENTS.md", startLine: 1, endLine: 1 }, text),
+			"AGENTS.md",
+		);
+	});
 });
 
 describe("IDE picker rows", () => {

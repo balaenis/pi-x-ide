@@ -38,6 +38,7 @@ const ControlState = piXIdePlugin.document("control-state", {
 				text: str(),
 				startLine: int(),
 				endLine: int(),
+				hasSelection: bool(),
 			}),
 			nul(),
 		]),
@@ -58,7 +59,13 @@ type Draft = {
 	enabled: boolean;
 	autoAttach: boolean;
 	conversation: string | null;
-	selection: { path: string; text: string; startLine: number; endLine: number } | null;
+	selection: {
+		path: string;
+		text: string;
+		startLine: number;
+		endLine: number;
+		hasSelection: boolean;
+	} | null;
 };
 
 export default defineFacet((host) => {

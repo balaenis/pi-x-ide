@@ -18,14 +18,11 @@ export function statusDetail(
 	text: StatusText,
 ): string {
 	if (!status.connected) return text("statusDisconnected");
-	if (
-		status.lines <= 0 ||
-		status.path === undefined ||
-		status.startLine === undefined ||
-		status.endLine === undefined
-	) {
+	if (status.path === undefined || status.startLine === undefined || status.endLine === undefined) {
 		return text("statusConnected");
 	}
+	// An open file without a selected range names the file alone, never a line it did not select.
+	if (status.lines <= 0) return status.path;
 	const range =
 		status.startLine === status.endLine ? `L${status.startLine}` : `L${status.startLine}-L${status.endLine}`;
 	return `${status.path}#${range}`;

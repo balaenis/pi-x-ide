@@ -21,7 +21,8 @@ export function SelectionChip({ selection, autoAttach, insert, onDismiss, readOn
 	const dismissed = useRef<string | undefined>(undefined);
 	const [, redraw] = useState(0);
 	const { t } = useMessages(messages);
-	const key = selection === undefined ? undefined : snapshotKey(selection);
+	// An open file without a selected range has no text to attach and nothing to announce.
+	const key = selection === undefined || !selection.hasSelection ? undefined : snapshotKey(selection);
 	const hidden = key !== undefined && dismissed.current === key;
 
 	useEffect(() => {

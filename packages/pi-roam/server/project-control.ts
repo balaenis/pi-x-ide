@@ -4,6 +4,7 @@
 import {
 	allow,
 	BACKGROUND_CONTEXT,
+	bool,
 	type Ctx,
 	constant,
 	deny,
@@ -38,6 +39,7 @@ const ProjectState = piXIdePlugin.document("project-control-state", {
 				path: str(),
 				startLine: int({ min: 1 }),
 				endLine: int({ min: 1 }),
+				hasSelection: bool(),
 			}),
 			nul(),
 		]),
@@ -52,7 +54,7 @@ const ProjectState = piXIdePlugin.document("project-control-state", {
 	}),
 });
 
-type Preview = { path: string; startLine: number; endLine: number };
+type Preview = { path: string; startLine: number; endLine: number; hasSelection: boolean };
 
 type Draft = {
 	status: "disconnected" | "connected" | "unbound";
@@ -218,5 +220,12 @@ function publish(ide: RoamIdeClient | undefined, draft: Draft): void {
 	draft.status = "connected";
 	const captured = ide.captured;
 	draft.preview =
-		captured === undefined ? null : { path: captured.path, startLine: captured.startLine, endLine: captured.endLine };
+		captured === undefined
+			? null
+			: {
+					path: captured.path,
+					startLine: captured.startLine,
+					endLine: captured.endLine,
+					hasSelection: captured.hasSelection,
+				};
 }

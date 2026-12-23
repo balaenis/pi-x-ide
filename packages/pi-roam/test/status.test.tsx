@@ -129,6 +129,30 @@ it("switches to another IDE and restores focus", async () => {
 	assert.equal(document.activeElement, trigger);
 });
 
+it("names an open file without a line range when nothing is selected", async () => {
+	page = await open();
+	reset();
+	page.render(
+		<IdeStatusControl
+			connected
+			lines={0}
+			path="AGENTS.md"
+			startLine={1}
+			endLine={1}
+			scope={{ kind: "session", key: "conversation-1", conversation: "conversation-1" }}
+			text={text}
+			load={async () => ides}
+			choose={async () => undefined}
+		/>,
+	);
+	const trigger = await page.screen.findByRole("button", { name: /AGENTS\.md/ });
+	const label = trigger.getAttribute("aria-label") ?? "";
+	assert.equal(label.includes("#L1"), false);
+	assert.equal(label.includes("Selected"), false);
+	assert.equal(trigger.textContent, "⧉");
+	assert.equal(trigger.getAttribute("data-selected"), "false");
+});
+
 it("disconnects the connected row and closes on Escape", async () => {
 	page = await open();
 	reset();

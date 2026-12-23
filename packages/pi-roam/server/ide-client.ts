@@ -135,6 +135,7 @@ function capture(snapshot: EditorSelectionSnapshot, cwd: string): CapturedSelect
 		text: snapshot.ranges.map((item) => item.text).join("\n"),
 		startLine: range === undefined ? 1 : range.selection.start.line + 1,
 		endLine: range === undefined ? 1 : range.selection.end.line + 1,
+		hasSelection: range !== undefined,
 	};
 }
 

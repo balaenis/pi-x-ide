@@ -30,7 +30,7 @@ export type IdeConnectionStatus = Static<typeof IdeConnectionStatus>;
  * `status` starts disconnected.
  */
 export const IdeControl = piXIdePlugin.remote("control", {
-	version: 2,
+	version: 3,
 	params: { session: SessionId, conversation: str() },
 	hostAddress: () => Server(),
 	admission: obj({}),
@@ -46,6 +46,7 @@ export const IdeControl = piXIdePlugin.remote("control", {
 				text: str(),
 				startLine: int(),
 				endLine: int(),
+				hasSelection: bool(),
 			}),
 			nul(),
 		]),
@@ -78,6 +79,8 @@ const ProjectPreview = obj({
 	path: str(),
 	startLine: int({ min: 1 }),
 	endLine: int({ min: 1 }),
+	/** False when the snapshot only names the open file (no line is selected). */
+	hasSelection: bool(),
 });
 
 /**
@@ -88,7 +91,7 @@ const ProjectPreview = obj({
 export const ProjectIdeControl = piXIdePlugin.remote(
 	"project-control",
 	{
-		version: 1,
+		version: 2,
 		params: { workspace: WorkspaceId, mount: str({ min: 1, max: 200 }) },
 		hostAddress: () => Server(),
 		admission: obj({}),

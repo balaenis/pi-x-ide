@@ -17,6 +17,8 @@ export type CapturedSelection = {
 	readonly text: string;
 	readonly startLine: number;
 	readonly endLine: number;
+	/** False when the snapshot only names the open file: no range is selected and `text` is empty. */
+	readonly hasSelection: boolean;
 };
 
 export type SelectionEvent = BindingIdentity & {
