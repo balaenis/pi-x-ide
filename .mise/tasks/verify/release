@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Install dependencies, stage the public package, and verify its version"
+#MISE depends=["setup"]
+set -euo pipefail
+
+node scripts/verify-staged-release.mjs

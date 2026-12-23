@@ -56,6 +56,16 @@ void test("createPublicManifest keeps the public npm identity and root version",
   assert.equal(manifest.dependencies.effect, "^3.22.0");
 });
 
+void test("createPublicManifest uses the root version when the private workspace differs", async () => {
+  const { createPublicManifest } = await loadStage();
+  const manifest = createPublicManifest(
+    { ...root, version: "3.4.5" },
+    { version: "0.0.1", dependencies: { effect: "^3.22.0" }, peerDependencies: {} },
+  );
+  assert.equal(manifest.version, "3.4.5");
+  assert.equal(manifest.name, "pi-x-ide");
+});
+
 void test("createPublicManifest rejects workspace and Roam dependencies", async () => {
   const { createPublicManifest } = await loadStage();
   assert.throws(

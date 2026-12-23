@@ -8,7 +8,6 @@ import { LocalReleaseScm } from "./local-release-scm.mjs";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const BASE_SHA = "base";
-const RELEASE_TAG = "v1.21.0";
 
 const FIXTURES = {
   "roam-only": [{ sha: "roam", message: "feat: add a Roam-only control", files: ["packages/pi-roam/server.ts"] }],
@@ -33,18 +32,28 @@ const FIXTURES = {
   ],
 };
 
+export async function releasedVersion(root = REPO_ROOT) {
+  const manifest = JSON.parse(await readFile(join(root, ".release-please-manifest.json"), "utf8"));
+  const version = manifest["."];
+  if (typeof version !== "string" || version.length === 0) {
+    throw new Error("Release manifest has no root version");
+  }
+  return version;
+}
+
 export async function planFixture(name, root = REPO_ROOT) {
   const commits = FIXTURES[name];
   if (!commits) throw new Error(`Unknown release fixture ${name}`);
+  const version = await releasedVersion(root);
   const scm = new LocalReleaseScm(
     root,
-    [...commits, { sha: BASE_SHA, message: "chore: release 1.21.0", files: ["package.json"] }],
+    [...commits, { sha: BASE_SHA, message: `chore: release ${version}`, files: ["package.json"] }],
     [
       {
         id: 1,
-        tagName: RELEASE_TAG,
+        tagName: `v${version}`,
         sha: BASE_SHA,
-        url: "https://example.invalid/releases/v1.21.0",
+        url: `https://example.invalid/releases/v${version}`,
         notes: "",
       },
     ],

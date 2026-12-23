@@ -51,7 +51,7 @@ jobs:
         env:
           TAG_NAME: ${{ needs.process.outputs.tag_name }}
         run: |
-          node scripts/verify-staged-release.mjs
+          mise run verify:release
           echo "ref=${TAG_NAME}" >> "$GITHUB_OUTPUT"
 
   dispatch-publish:

@@ -72,11 +72,7 @@ export function rewriteCliSource(source, filePath) {
 }
 
 export function createPublicManifest(rootManifest, cliManifest) {
-  if (rootManifest.version !== cliManifest.version) {
-    throw new Error(
-      `CLI workspace version ${cliManifest.version} does not match root version ${rootManifest.version}`,
-    );
-  }
+  // The private CLI workspace is not a release version source. Root is.
   const dependencies = { ...(cliManifest.dependencies ?? {}) };
   const peerDependencies = { ...(cliManifest.peerDependencies ?? {}) };
   rejectWorkspaceSpecs("dependencies", dependencies);

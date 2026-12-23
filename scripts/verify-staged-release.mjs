@@ -26,15 +26,15 @@ export function assertReleaseIdentity(identity, expectedVersion) {
   }
 }
 
-async function readIdentity() {
-  const root = JSON.parse(await readFile(join(REPO_ROOT, "package.json"), "utf8"));
-  const manifest = JSON.parse(await readFile(join(REPO_ROOT, ".release-please-manifest.json"), "utf8"));
-  const staged = JSON.parse(await readFile(join(REPO_ROOT, "packages/pi/dist/npm/package.json"), "utf8"));
-  const vscode = JSON.parse(await readFile(join(REPO_ROOT, "ide-plugins/vscode/package.json"), "utf8"));
-  const gradle = await readFile(join(REPO_ROOT, "ide-plugins/jetbrains/gradle.properties"), "utf8");
-  const shared = await readFile(join(REPO_ROOT, "src/shared/version.ts"), "utf8");
+export async function readReleaseIdentity(root = REPO_ROOT) {
+  const rootManifest = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
+  const manifest = JSON.parse(await readFile(join(root, ".release-please-manifest.json"), "utf8"));
+  const staged = JSON.parse(await readFile(join(root, "packages/pi/dist/npm/package.json"), "utf8"));
+  const vscode = JSON.parse(await readFile(join(root, "ide-plugins/vscode/package.json"), "utf8"));
+  const gradle = await readFile(join(root, "ide-plugins/jetbrains/gradle.properties"), "utf8");
+  const shared = await readFile(join(root, "src/shared/version.ts"), "utf8");
   return {
-    root: root.version,
+    root: rootManifest.version,
     manifest: manifest["."],
     stagedName: staged.name,
     stagedVersion: staged.version,
@@ -46,7 +46,7 @@ async function readIdentity() {
 
 async function main() {
   await run(process.execPath, [join(REPO_ROOT, "packages/pi/scripts/stage.mjs")], REPO_ROOT);
-  const identity = await readIdentity();
+  const identity = await readReleaseIdentity();
   const tagged = process.env.TAG_NAME?.replace(/^v/, "");
   assertReleaseIdentity(identity, tagged || identity.root);
   if (tagged && identity.root !== tagged) {
