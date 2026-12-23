@@ -2,7 +2,7 @@
 const { readFileSync, writeFileSync } = require("node:fs");
 const { dirname, resolve } = require("node:path");
 const { fileURLToPath } = require("node:url");
-const ts = require("typescript");
+const { transformSync } = require("esbuild");
 
 const root = resolve(__dirname, "..");
 const optionsPath = resolve(root, "src", "shared", "config-options.ts");
@@ -26,31 +26,29 @@ if (check) {
 
 function loadConfigOptions(path) {
   const source = readFileSync(path, "utf8");
-  const output = ts.transpileModule(source, {
-    compilerOptions: {
-      module: ts.ModuleKind.CommonJS,
-      target: ts.ScriptTarget.ES2022,
-      esModuleInterop: true,
-    },
-    fileName: path,
-    reportDiagnostics: true,
-  });
-
-  const errors = output.diagnostics?.filter((diagnostic) => diagnostic.category === ts.DiagnosticCategory.Error) ?? [];
-  if (errors.length > 0) {
-    for (const error of errors) console.error(ts.flattenDiagnosticMessageText(error.messageText, "\n"));
+  let output;
+  try {
+    output = transformSync(source, {
+      loader: "ts",
+      format: "cjs",
+      target: "es2022",
+      sourcefile: path,
+      logLevel: "silent",
+    });
+  } catch (error) {
+    console.error(error.message);
     process.exit(1);
   }
 
-  const module = { exports: {} };
+  const loadedModule = { exports: {} };
   const localRequire = (specifier) => {
     if (specifier === "node:url") return { fileURLToPath };
     throw new Error(`Unexpected require from config options: ${specifier}`);
   };
   const compiledDir = dirname(path);
-  const execute = new Function("exports", "require", "module", "__filename", "__dirname", output.outputText);
-  execute(module.exports, localRequire, module, path, compiledDir);
-  return module.exports;
+  const execute = new Function("exports", "require", "module", "__filename", "__dirname", output.code);
+  execute(loadedModule.exports, localRequire, loadedModule, path, compiledDir);
+  return loadedModule.exports;
 }
 
 function buildSchema(configOptions, envOptions, envPatternOptions, valueTypes) {

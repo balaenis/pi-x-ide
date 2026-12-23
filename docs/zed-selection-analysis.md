@@ -180,7 +180,7 @@ Zed 存储的偏移量是 **UTF-8 字节偏移**，需要转换为 LSP 风格的
 function utf8ByteOffsetToStringIndex(text: string, byteOffset: number) {
   if (byteOffset <= 0) return 0;
   let bytes = 0;
-  for (let index = 0; index < text.length; ) {
+  for (let index = 0; index < text.length;) {
     const codePoint = text.codePointAt(index);
     if (codePoint === undefined) return text.length;
     const nextIndex = index + (codePoint > 0xffff ? 2 : 1);

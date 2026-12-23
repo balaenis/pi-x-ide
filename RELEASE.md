@@ -144,6 +144,7 @@ Or use block markers:
 <!-- x-release-please-start-version -->
 
 - Current version: 1.0.0
+
 <!-- x-release-please-end -->
 ```
 

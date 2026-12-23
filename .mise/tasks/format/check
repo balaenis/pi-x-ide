@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-#MISE description="Check formatting with prettier"
+#MISE description="Check formatting with oxfmt"
 #MISE depends=["setup"]
 set -euo pipefail
 
-bunx prettier --check .
+bunx oxfmt --check .

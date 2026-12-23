@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-#MISE description="Format the project with prettier"
+#MISE description="Format the project with oxfmt"
 #MISE depends=["setup"]
 set -euo pipefail
 
-bunx prettier --write .
+bunx oxfmt --write .

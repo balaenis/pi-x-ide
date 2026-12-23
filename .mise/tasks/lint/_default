@@ -3,4 +3,4 @@
 #MISE depends=["setup"]
 set -euo pipefail
 
-bunx eslint .
+bunx oxlint .

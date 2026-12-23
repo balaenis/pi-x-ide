@@ -7,7 +7,7 @@ cutting a release. For user-facing setup and usage, see the
 ## Prerequisites
 
 - Node.js ≥ 26
-- bun ≥ 1.3 (`packageManager` declared as `bun@1.3.14`)
+- bun ≥ 1.5 (`packageManager` declared as `bun@1.5.0`)
 - VS Code ≥ 1.120.0 (VS Code extension only)
 - Neovim ≥ 0.9 (Neovim plugin only)
 - JDK 21 (JetBrains plugin only; Gradle can download the toolchain automatically)

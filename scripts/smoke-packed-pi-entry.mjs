@@ -102,7 +102,10 @@ async function runPack(tempRoot) {
 
 async function extractTarball(tarball, extractDir) {
   // GNU tar on Windows treats "C:" in an absolute archive path as a remote host.
-  const args = process.platform === "win32" ? ["--force-local", "-xzf", tarball, "-C", extractDir] : ["-xzf", tarball, "-C", extractDir];
+  const args =
+    process.platform === "win32"
+      ? ["--force-local", "-xzf", tarball, "-C", extractDir]
+      : ["-xzf", tarball, "-C", extractDir];
   await runCommand("tar", args, REPO_ROOT);
 }
 

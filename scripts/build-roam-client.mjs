@@ -43,12 +43,9 @@ await esbuild.build({
   outfile: join(OUT_DIR, "ide-server.mjs"),
 });
 
-await run("bun", ["x", "tsgo", "-p", "tsconfig.roam-client.json"]);
+await run("bun", ["x", "tsc", "-p", "tsconfig.roam-client.json"]);
 
-await writeFile(
-  join(OUT_DIR, "client.d.mts"),
-  'export * from "./decls/core/index.js";\n',
-);
+await writeFile(join(OUT_DIR, "client.d.mts"), 'export * from "./decls/core/index.js";\n');
 await writeFile(
   join(OUT_DIR, "ide-server.d.mts"),
   'export { IdeWebSocketServer } from "./decls/shared/ide-server.js";\n',

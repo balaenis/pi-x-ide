@@ -205,7 +205,7 @@ Zed 存储的偏移是 **UTF-8 字节偏移**，需转换为 `{line, character}`
 function utf8ByteOffsetToStringIndex(text: string, byteOffset: number): number {
   const encoder = new TextEncoder();
   let bytes = 0;
-  for (let i = 0; i < text.length; ) {
+  for (let i = 0; i < text.length;) {
     const cp = text.codePointAt(i)!;
     const next = i + (cp > 0xffff ? 2 : 1);
     bytes += encoder.encode(text.slice(i, next)).length;

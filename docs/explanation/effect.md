@@ -44,7 +44,7 @@ full lock JSON into logs, Effect error messages, or `scope` strings.
 | `src/pi/runtime-services.ts`                                                                               | Heavy lifecycle: discovery/install/connect/reconnect/Zed (may import Effect)                                           |
 | `src/pi/effect-boundary.ts`                                                                                | `runPiEffect` → `containPiError` + UI status (Effect runtime import)                                                   |
 | `src/pi/safety.ts`                                                                                         | Effect-free `containPiError`, `runPiBoundary`, `runPiBoundaryAsync`                                                    |
-| `src/core/discovery.ts`, `ide-host.ts`, `src/pi/install.ts`                                                | Effect programs + Promise facades. Discovery and the host resolver are shared with Pi Roam.                           |
+| `src/core/discovery.ts`, `ide-host.ts`, `src/pi/install.ts`                                                | Effect programs + Promise facades. Discovery and the host resolver are shared with Pi Roam.                            |
 | `src/core/connection.ts`                                                                                   | Connect handshake Effect; maps tagged timeout → `IdeConnectionTimeoutError`                                            |
 | `src/pi/reconnect.ts`, `zed.ts`                                                                            | Interruptible fibers for reconnect delay and Zed poll                                                                  |
 

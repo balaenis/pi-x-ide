@@ -50,7 +50,7 @@ jobs:
         id: check-commit
         run: |
           MSG=$(git log -1 --format=%s)
-          if echo "$MSG" | grep -q "^style: apply prettier"; then
+          if echo "$MSG" | grep -q "^style: apply oxfmt"; then
             echo "already-formatted=true" >> "$GITHUB_OUTPUT"
             echo "Last commit is already an auto-format commit. Skipping."
           else
@@ -65,7 +65,7 @@ jobs:
           cache: true
           experimental: true
 
-      - name: Run Prettier
+      - name: Run Oxfmt
         if: steps.check-commit.outputs.already-formatted != 'true'
         run: mise run format
 
@@ -73,6 +73,6 @@ jobs:
         if: steps.check-commit.outputs.already-formatted != 'true'
         uses: stefanzweifel/git-auto-commit-action@v7
         with:
-          commit_message: "style: apply prettier formatting"
+          commit_message: "style: apply oxfmt formatting"
           commit_user_name: "github-actions[bot]"
           commit_user_email: "github-actions[bot]@users.noreply.github.com"

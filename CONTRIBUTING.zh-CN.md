@@ -5,7 +5,7 @@
 ## 环境依赖
 
 - Node.js ≥ 26
-- bun ≥ 1.3（`packageManager` 声明为 `bun@1.3.14`）
+- bun ≥ 1.5（`packageManager` 声明为 `bun@1.5.0`）
 - VS Code ≥ 1.120.0（仅 VS Code 扩展需要）
 - Neovim ≥ 0.9（仅 Neovim 插件需要）
 - JDK 21（仅 JetBrains 插件需要；Gradle 可自动下载 toolchain）

@@ -201,7 +201,7 @@ function utf8ByteOffsetToStringIndex(text: string, byteOffset: number): number {
   const encoder = new TextEncoder();
   let bytes = 0;
 
-  for (let index = 0; index < text.length; ) {
+  for (let index = 0; index < text.length;) {
     const codePoint = text.codePointAt(index);
     if (codePoint === undefined) return text.length;
 
