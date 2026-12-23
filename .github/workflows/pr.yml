@@ -30,6 +30,7 @@ jobs:
 
       - name: Run Checks
         run: |
+          node scripts/build-roam-client.mjs
           mise run typecheck
           mise run lint
           mise run test

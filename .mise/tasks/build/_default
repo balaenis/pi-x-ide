@@ -4,5 +4,6 @@
 set -euo pipefail
 
 mise run --skip-deps compile
+node scripts/build-roam-client.mjs
 mise run --skip-deps compile:vsix
 mise run --skip-deps package:nvim-sidecar

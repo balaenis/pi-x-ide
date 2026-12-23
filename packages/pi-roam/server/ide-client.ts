@@ -1,0 +1,170 @@
+// The Roam server's IDE client. It discovers one loopback workspace and keeps the latest captured selection.
+// Selection text and tokens stay in memory. This module does not log them.
+
+import { createHash } from "node:crypto";
+import { isAbsolute, relative, sep } from "node:path";
+import {
+	discoverIdeCandidates,
+	type EditorSelectionSnapshot,
+	IdeConnection,
+	type LockFileCandidate,
+} from "../generated/client.mjs";
+import type { CapturedSelection } from "./binding.ts";
+
+export type { EditorSelectionSnapshot, LockFileCandidate };
+
+export type RoamIdeStatus = "disconnected" | "connected" | "choose";
+export type RoamIdeIntent = "selection_changed" | "at_mentioned" | "selection_cleared";
+
+export type RoamIdeClientOptions = {
+	readonly cwd: string;
+	readonly lockDir?: string;
+};
+
+/** One IDE connection for a workspace. Selection is absent until the socket is open. */
+export class RoamIdeClient {
+	selection: EditorSelectionSnapshot | undefined;
+	captured: CapturedSelection | undefined;
+	intent: RoamIdeIntent | undefined;
+	status: RoamIdeStatus = "disconnected";
+	connectedId: string | undefined;
+	private connection: IdeConnection | undefined;
+	private epoch = 0;
+	private readonly listeners = new Set<(selection: EditorSelectionSnapshot | undefined) => void>();
+	private readonly options: RoamIdeClientOptions;
+
+	constructor(options: RoamIdeClientOptions) {
+		this.options = options;
+	}
+
+	onSelection(listener: (selection: EditorSelectionSnapshot | undefined) => void): () => void {
+		this.listeners.add(listener);
+		return () => {
+			this.listeners.delete(listener);
+		};
+	}
+
+	async matches(): Promise<LockFileCandidate[]> {
+		const candidates = await discoverIdeCandidates({
+			cwd: this.options.cwd,
+			lockDir: this.options.lockDir,
+			checkPid: false,
+		});
+		return candidates.filter((candidate) => candidate.matchLength > 0 && isLoopback(candidate.lock.host));
+	}
+
+	async connect(targetId?: string): Promise<LockFileCandidate | undefined> {
+		const epoch = ++this.epoch;
+		this.connection?.disconnect();
+		this.connection = undefined;
+		this.connectedId = undefined;
+		const matched = await this.matches();
+		if (epoch !== this.epoch) return undefined;
+		const chosen =
+			targetId === undefined ? onlyMatch(matched) : matched.find((candidate) => ideTargetId(candidate) === targetId);
+		if (chosen === undefined) {
+			if (targetId === undefined && matched.length > 1) {
+				this.status = "choose";
+				this.apply(epoch, undefined, undefined);
+				return undefined;
+			}
+			this.fail(epoch);
+			if (targetId !== undefined) throw new Error("pi-x-ide: the IDE is not available for this conversation");
+			return undefined;
+		}
+		const connection = new IdeConnection(chosen, this.options.cwd, {
+			onSelectionChanged: (snapshot) => this.apply(epoch, snapshot, "selection_changed"),
+			onSelectionCleared: () => this.apply(epoch, undefined, "selection_cleared"),
+			onAtMentioned: (params) => this.apply(epoch, params, "at_mentioned"),
+			onDisconnected: () => this.fail(epoch),
+			onError: () => {
+				// Status reports the failure. The token and the selection are not logged.
+			},
+		});
+		this.connection = connection;
+		try {
+			await connection.connect();
+		} catch {
+			if (epoch === this.epoch) {
+				this.connection = undefined;
+				this.fail(epoch);
+			}
+			return undefined;
+		}
+		if (epoch !== this.epoch) return undefined;
+		this.status = "connected";
+		this.connectedId = ideTargetId(chosen);
+		return chosen;
+	}
+
+	disconnect(): void {
+		this.epoch += 1;
+		this.connection?.disconnect();
+		this.connection = undefined;
+		this.fail(this.epoch);
+	}
+
+	private fail(epoch: number): void {
+		if (epoch !== this.epoch) return;
+		this.status = "disconnected";
+		this.connectedId = undefined;
+		this.apply(epoch, undefined, undefined);
+	}
+
+	private apply(
+		epoch: number,
+		selection: EditorSelectionSnapshot | undefined,
+		intent: RoamIdeIntent | undefined,
+	): void {
+		if (epoch !== this.epoch) return;
+		this.selection = selection;
+		this.intent = intent;
+		this.captured = selection === undefined ? undefined : capture(selection, this.options.cwd);
+		for (const listener of this.listeners) listener(selection);
+	}
+}
+
+function capture(snapshot: EditorSelectionSnapshot, cwd: string): CapturedSelection {
+	const range = snapshot.ranges[0];
+	return {
+		path: displayPath(snapshot.filePath, snapshot.workspaceFolder || cwd),
+		text: snapshot.ranges.map((item) => item.text).join("\n"),
+		startLine: range === undefined ? 1 : range.selection.start.line + 1,
+		endLine: range === undefined ? 1 : range.selection.end.line + 1,
+	};
+}
+
+function displayPath(filePath: string, base: string): string {
+	const rel = relative(base, filePath);
+	if (!rel || rel.startsWith("..") || isAbsolute(rel)) return filePath.split(sep).join("/");
+	return rel.split(sep).join("/");
+}
+
+function isLoopback(host: string): boolean {
+	return host === "127.0.0.1" || host === "localhost" || host === "::1";
+}
+
+function onlyMatch(matched: readonly LockFileCandidate[]): LockFileCandidate | undefined {
+	return matched.length === 1 ? matched[0] : undefined;
+}
+
+/** A stable id for one lock file. It does not contain the token, host, or port. */
+export function ideTargetId(candidate: LockFileCandidate): string {
+	const digest = createHash("sha256").update(`${candidate.lock.ide}\n${candidate.path}`).digest("hex").slice(0, 16);
+	return `${candidate.lock.ide}:${digest}`;
+}
+
+/** The fields a page may see. The token, host, and port stay on the server. */
+export function listedIde(candidate: LockFileCandidate): {
+	id: string;
+	name: string;
+	workspaces: string[];
+	pid: number | null;
+} {
+	return {
+		id: ideTargetId(candidate),
+		name: candidate.lock.name,
+		workspaces: candidate.lock.workspaceFolders,
+		pid: candidate.lock.pid ?? null,
+	};
+}

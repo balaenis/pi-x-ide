@@ -4,7 +4,7 @@ import type { ExtensionContext } from "@earendil-works/pi-coding-agent" with { "
 import type { RuntimeFiber } from "effect/Fiber";
 import type { AttachState, EditorSelectionSnapshot, LockFileCandidate } from "../shared/protocol.js";
 import type { ContextPlacement } from "../shared/config-options.js";
-import type { IdeConnection } from "./connection.js";
+import type { IdeConnection } from "../core/connection.js";
 
 /** Contained failure held until a Pi UI context can deliver it. */
 export type PendingExtensionError = {

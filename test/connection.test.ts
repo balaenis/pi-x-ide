@@ -5,8 +5,8 @@ import { createServer, type AddressInfo, type Socket } from "node:net";
 import test from "node:test";
 import * as Effect from "effect/Effect";
 import { WebSocketServer } from "ws";
-import { IdeConnection, IdeConnectionTimeoutError } from "../src/pi/connection.js";
-import { PI_X_IDE_HOST_OVERRIDE_ENV, parseDefaultGateway, resolveIdeHost } from "../src/pi/ide-host.js";
+import { IdeConnection, IdeConnectionTimeoutError } from "../src/core/connection.js";
+import { PI_X_IDE_HOST_OVERRIDE_ENV, parseDefaultGateway, resolveIdeHost } from "../src/core/ide-host.js";
 import {
   formatReconnectLimitMessage,
   MAX_RECONNECT_ATTEMPTS,

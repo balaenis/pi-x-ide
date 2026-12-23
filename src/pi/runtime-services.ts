@@ -7,8 +7,8 @@ import { logExtensionError } from "../shared/errors.js";
 import { formatRangeMention } from "../shared/format.js";
 import { hasDirectWorkspaceMatch } from "../shared/paths.js";
 import type { AtMentionedParams, LockFileCandidate } from "../shared/protocol.js";
-import { IdeConnection, IdeConnectionTimeoutError, type IdeConnectionCallbacks } from "./connection.js";
-import { discoverIdeCandidates } from "./discovery.js";
+import { IdeConnection, IdeConnectionTimeoutError, type IdeConnectionCallbacks } from "../core/connection.js";
+import { discoverIdeCandidates } from "../core/discovery.js";
 import { handleDiagnosticFixRequested } from "./diagnostics.js";
 import {
   discoverInstallCandidates,

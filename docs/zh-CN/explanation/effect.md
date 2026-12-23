@@ -34,8 +34,8 @@ Effect 不是产品功能，终端用户无需配置。
 | `src/pi/runtime-services.ts`                                                                               | 重型生命周期：discovery/install/connect/reconnect/Zed（可导入 Effect）              |
 | `src/pi/effect-boundary.ts`                                                                                | `runPiEffect` → `containPiError` + UI 状态（导入 Effect runtime）                   |
 | `src/pi/safety.ts`                                                                                         | 无 Effect 的 `containPiError`、`runPiBoundary`、`runPiBoundaryAsync`                |
-| `src/pi/discovery.ts`、`ide-host.ts`、`install.ts`                                                         | Effect 程序 + Promise 门面                                                          |
-| `src/pi/connection.ts`                                                                                     | 连接握手 Effect；tagged timeout 映射为 `IdeConnectionTimeoutError`                  |
+| `src/core/discovery.ts`、`ide-host.ts`、`src/pi/install.ts`                                                | Effect 程序 + Promise 门面。发现和 host 解析与 Pi Roam 共用。                      |
+| `src/core/connection.ts`                                                                                   | 连接握手 Effect；tagged timeout 映射为 `IdeConnectionTimeoutError`                  |
 | `src/pi/reconnect.ts`、`zed.ts`                                                                            | reconnect 延迟与 Zed 轮询的可中断 fiber                                             |
 
 VS Code 仍通过 `@shared/*` 引入必须保持无 Effect 的路径（`jsonrpc-guard`、protocol、lock-file 辅助）。若把 `effect-schema` 拉进 VS Code 包体，属于 escape hatch 失败：解码应留在 Pi 侧，或在包体膨胀时拆分 guard。

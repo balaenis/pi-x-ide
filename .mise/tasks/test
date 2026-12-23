@@ -6,3 +6,4 @@ set -euo pipefail
 mise run --skip-deps check:config-schema
 mise run --skip-deps compile
 node --test dist/test/*.test.js
+(cd packages/pi-roam && npm test && npm run test:page)

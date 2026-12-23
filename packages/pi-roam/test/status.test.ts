@@ -1,0 +1,72 @@
+// Status text and IDE rows. These stay independent of the composer.
+
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { pickerRows } from "../web/picker-options.ts";
+import { statusButtonText, statusDetail } from "../web/status-label.ts";
+
+const english: Record<string, string> = {
+	statusDisconnected: "No IDE is connected",
+	statusConnected: "IDE connected",
+	statusSelected: "Selected",
+	statusLines: "Selected {count} lines",
+};
+
+const text = (key: string, params?: Record<string, unknown>) => {
+	const template = english[key] ?? key;
+	if (params === undefined) return template;
+	return template.replace(/\{(\w+)\}/g, (token, name: string) => String(params[name] ?? token));
+};
+
+describe("IDE status label", () => {
+	it("keeps a dimmed icon when nothing is connected", () => {
+		assert.equal(statusButtonText({ connected: false, lines: 4 }), "");
+		assert.equal(statusDetail({ connected: false, lines: 4, path: "src/app.ts" }, text), "No IDE is connected");
+	});
+
+	it("shows the line count and hides the selection body", () => {
+		assert.equal(statusButtonText({ connected: true, lines: 0 }), "");
+		assert.equal(statusButtonText({ connected: true, lines: 1 }), "");
+		assert.equal(statusButtonText({ connected: true, lines: 3 }), "3");
+		assert.equal(
+			statusDetail({ connected: true, lines: 3, path: "src/app.ts", startLine: 10, endLine: 12 }, text),
+			"src/app.ts#L10-L12",
+		);
+		assert.equal(
+			statusDetail({ connected: true, lines: 3, path: "src/app.ts", startLine: 10, endLine: 12 }, text).includes(
+				"const",
+			),
+			false,
+		);
+	});
+});
+
+describe("IDE picker rows", () => {
+	it("shows the last two workspace segments and marks only the live connection", () => {
+		const rows = pickerRows(
+			[
+				{
+					id: "vscode:aaaa1111",
+					name: "VS Code",
+					workspaces: ["F:\\workspace\\my\\labs\\langnext"],
+					pid: 100,
+					connected: false,
+				},
+				{
+					id: "vscode:bbbb2222",
+					name: "VS Code",
+					workspaces: ["F:\\workspace\\my\\labs\\langnext"],
+					pid: null,
+					connected: true,
+				},
+			],
+			"Unknown workspace",
+		);
+		assert.equal(rows[0]?.detail, "…\\labs\\langnext · pid 100");
+		assert.equal(rows[1]?.detail, "…\\labs\\langnext · #2222");
+		assert.equal(rows[1]?.active, true);
+		assert.equal(rows[0]?.active, false);
+		assert.equal(rows[1]?.disconnect, true);
+		assert.equal(rows[1]?.title.includes("127.0.0.1"), false);
+	});
+});

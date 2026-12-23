@@ -51,7 +51,7 @@ Windows lock file 设置 `runningInWindows: true`。当 Pi 在 WSL 中运行时�
 
 ### 解析连接 host
 
-lock file 的 `host` 始终是 `127.0.0.1`，对 IDE 进程正确，但 **从 WSL 内部不可达**。Pi 按以下顺序解析可用 host（`src/pi/ide-host.ts`）：
+lock file 的 `host` 始终是 `127.0.0.1`，对 IDE 进程正确，但 **从 WSL 内部不可达**。Pi 按以下顺序解析可用 host（`src/core/ide-host.ts`）：
 
 1. **`PI_X_IDE_HOST_OVERRIDE`** - 若设置（环境变量或 `~/.pi/pi-x-ide/config.json` 的 `env`），直接使用。
 2. **WSL 默认网关** - 若 lock 有 `runningInWindows: true` 且 Pi 在 WSL 中，从 `ip route show` 解析网关，仅当对 `<gateway>:<port>` 的短 TCP 探测成功（500 ms 超时）时使用。

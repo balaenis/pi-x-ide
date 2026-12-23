@@ -47,7 +47,7 @@ import { LockFileParseError } from "../src/shared/effect-errors.js";
 import { runEffect, runEffectOrThrow, runEffectSync } from "../src/shared/effect-runtime.js";
 import { formatExtensionError, logExtensionError, setExtensionErrorReporter } from "../src/shared/errors.js";
 import * as Effect from "effect/Effect";
-import { discoverIdeCandidates } from "../src/pi/discovery.js";
+import { discoverIdeCandidates } from "../src/core/discovery.js";
 import { clearLatestSelection, mergeIntoUserMessage, setLatestSelection } from "../src/pi/context.js";
 import { bindPiUiContext, flushPendingPiErrors, installPiErrorReporter, notifyPiError } from "../src/pi/safety.js";
 import { createRuntime } from "../src/pi/state.js";

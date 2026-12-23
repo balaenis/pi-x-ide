@@ -1,5 +1,6 @@
 node_modules/
 dist/
+packages/pi-roam/generated/
 *.vsix
 .DS_Store
 .pi*

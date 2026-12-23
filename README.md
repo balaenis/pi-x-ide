@@ -26,6 +26,9 @@ pi
 Open a file, select some text, and press `Ctrl+Alt+K` in the Pi TUI to attach it
 as `@src/foo.ts#L10-L20`.
 
+`packages/pi-roam` is a private Pi Roam adapter for one local IDE conversation.
+It is not published with `pi-x-ide` and it does not change the IDE protocol.
+
 ## Documentation
 
 **Learning**
@@ -41,6 +44,7 @@ as `@src/foo.ts#L10-L20`.
 - [Install the JetBrains plugin](docs/how-to/install-jetbrains.md)
 - [Use over WSL2](docs/how-to/use-wsl2.md)
 - [Troubleshoot a missing connection](docs/how-to/troubleshoot-connection.md)
+- [Install the Pi Roam adapter](docs/how-to/install-pi-roam.md)
 
 **Reference**
 

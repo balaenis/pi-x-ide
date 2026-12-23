@@ -81,7 +81,7 @@ the Windows PID as Linux process-liveness evidence.
 
 The lock file's `host` is always `127.0.0.1`, which is correct for the IDE
 process but **not** reachable from inside WSL. Pi resolves a usable host in this
-order (`src/pi/ide-host.ts`):
+order (`src/core/ide-host.ts`):
 
 1. **`PI_X_IDE_HOST_OVERRIDE`** - if set (in the environment or
    `~/.pi/pi-x-ide/config.json` under `env`), use it directly.

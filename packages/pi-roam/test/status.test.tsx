@@ -1,0 +1,245 @@
+// The footer status opens a list, switches one IDE, and closes without showing selection text.
+
+import assert from "node:assert/strict";
+import { afterEach, it } from "node:test";
+import { BACKGROUND_CONTEXT as context, defineFacet } from "@earendil-works/pi-roam/v1";
+import { ids } from "@earendil-works/pi-roam/v1/testing";
+import { type PageStandIns, pageStandIns } from "@earendil-works/pi-roam/v1/testing/page";
+import { Composer, composerPart } from "@earendil-works/pi-roam/v1/web/transcript";
+import { useState } from "react";
+import type { PickerIde } from "../web/picker-options.ts";
+import { IdeStatusControl } from "../web/status.tsx";
+
+const pi = ids.workspace("pi");
+const secret = "const value = 1; token=secret-token";
+
+// The page test host does not finish the popover's CSS transition, so Base UI would keep it mounted.
+Object.assign(globalThis, { BASE_UI_ANIMATIONS_DISABLED: true });
+
+const english: Record<string, string> = {
+	statusDisconnected: "No IDE is connected",
+	statusConnected: "IDE connected",
+	statusSelected: "Selected",
+	statusLines: "Selected {count} lines",
+	pickerTitle: "Available IDEs",
+	pickerConnected: "Connected",
+	pickerLoading: "Loading IDEs…",
+	pickerEmpty: "No IDE is available",
+	pickerSession: "Open a session to choose an IDE",
+	pickerRetry: "Retry",
+	errorList: "The IDE list could not be loaded",
+	errorChoice: "The IDE could not be changed",
+	workspaceUnknown: "Unknown workspace",
+};
+
+const text = (key: string, params?: Record<string, unknown>) => {
+	const template = english[key] ?? key;
+	if (params === undefined) return template;
+	return template.replace(/\{(\w+)\}/g, (token, name: string) => String(params[name] ?? token));
+};
+
+const ides: PickerIde[] = [
+	{
+		id: "vscode:1",
+		name: "VS Code",
+		workspaces: ["F:\\workspace\\my\\labs\\langnext"],
+		pid: null,
+		connected: true,
+	},
+	{
+		id: "zed:2",
+		name: "Zed",
+		workspaces: ["F:\\workspace\\my\\other\\app"],
+		pid: null,
+		connected: false,
+	},
+];
+
+const model: {
+	connected: boolean;
+	lines: number;
+	conversation: string | undefined;
+	failList: boolean;
+	choices: string[];
+	tick: () => void;
+} = {
+	connected: true,
+	lines: 3,
+	conversation: "conversation-1",
+	failList: false,
+	choices: [],
+	tick: () => undefined,
+};
+
+const facet = defineFacet((_host, self) => {
+	composerPart(self, { slot: "footer", part: "pi-x-ide.status-test", component: Field });
+});
+
+let page: PageStandIns | undefined;
+
+afterEach(() => page?.close(context));
+
+it("shows the line count, opens the list, and does not show the selection body", async () => {
+	page = await open();
+	reset();
+	page.render(<Host />);
+	const trigger = await page.screen.findByRole("button", { name: /src\/app.ts#L10-L12/ });
+	assert.equal(trigger.textContent, "⧉3");
+	assert.match(trigger.getAttribute("aria-label") ?? "", /Selected 3 lines/);
+	assert.equal(trigger.getAttribute("title"), null);
+	assert.equal(document.body.textContent?.includes(secret), false);
+	await page.user.click(trigger);
+	assert.ok(await page.screen.findByRole("dialog", { name: "Available IDEs" }));
+	assert.ok(page.screen.getByRole("heading", { name: "Available IDEs" }));
+	assert.ok(page.screen.getByRole("separator"));
+	const vscode = await page.screen.findByRole("button", { name: /VS Code/ });
+	assert.equal(vscode.getAttribute("aria-description"), "F:\\workspace\\my\\labs\\langnext");
+	assert.equal(vscode.getAttribute("title"), null);
+	assert.equal(vscode.getAttribute("aria-pressed"), "true");
+	assert.ok(page.screen.getByText("Connected"));
+	assert.ok(page.screen.getByText("…\\labs\\langnext"));
+	assert.equal(document.body.textContent?.includes(secret), false);
+});
+
+it("switches to another IDE and restores focus", async () => {
+	page = await open();
+	reset();
+	page.render(
+		<IdeStatusControl
+			connected
+			lines={1}
+			path="src/app.ts"
+			startLine={10}
+			endLine={10}
+			conversation="conversation-1"
+			text={text}
+			load={async () => ides}
+			choose={async (ide) => {
+				model.choices.push(ide);
+			}}
+		/>,
+	);
+	const trigger = await page.screen.findByRole("button", { name: /src\/app.ts#L10/ });
+	assert.equal(trigger.textContent, "⧉");
+	await page.user.click(trigger);
+	await page.user.click(await page.screen.findByRole("button", { name: /Zed/ }));
+	assert.deepEqual(model.choices, ["zed:2"]);
+	assert.equal(page.screen.queryByRole("dialog"), null);
+	assert.equal(document.activeElement, trigger);
+});
+
+it("disconnects the connected row and closes on Escape", async () => {
+	page = await open();
+	reset();
+	const choices: Array<{ ide: string; disconnect: boolean }> = [];
+	page.render(
+		<IdeStatusControl
+			connected
+			lines={0}
+			conversation="conversation-1"
+			text={text}
+			load={async () => ides}
+			choose={async (ide, disconnect) => {
+				choices.push({ ide, disconnect });
+			}}
+		/>,
+	);
+	const trigger = await page.screen.findByRole("button", { name: /IDE connected/ });
+	await page.user.click(trigger);
+	await page.user.keyboard("{Escape}");
+	assert.equal(page.screen.queryByRole("dialog"), null);
+	await page.user.click(trigger);
+	await page.user.click(await page.screen.findByRole("button", { name: /VS Code/ }));
+	assert.deepEqual(choices, [{ ide: "vscode:1", disconnect: true }]);
+});
+
+it("shows an empty list, a missing session, and a retry", async () => {
+	page = await open();
+	reset();
+	page.render(
+		<IdeStatusControl
+			connected={false}
+			lines={0}
+			conversation={undefined}
+			text={text}
+			load={async () => ides}
+			choose={async () => undefined}
+		/>,
+	);
+	await page.user.click(await page.screen.findByRole("button", { name: /No IDE is connected/ }));
+	assert.ok(await page.screen.findByText("Open a session to choose an IDE"));
+});
+
+it("shows a list error and retries to an empty list", async () => {
+	page = await open();
+	reset();
+	let attempts = 0;
+	page.render(
+		<IdeStatusControl
+			connected={false}
+			lines={0}
+			conversation="conversation-1"
+			text={text}
+			load={async () => {
+				attempts += 1;
+				if (attempts === 1) throw new Error("offline");
+				return [];
+			}}
+			choose={async () => undefined}
+		/>,
+	);
+	await page.user.click(await page.screen.findByRole("button", { name: /No IDE is connected/ }));
+	assert.ok(await page.screen.findByRole("alert"));
+	assert.equal(page.screen.getByRole("alert").textContent, "offline");
+	await page.user.click(page.screen.getByRole("button", { name: "Retry" }));
+	assert.ok(await page.screen.findByText("No IDE is available"));
+});
+
+function Host() {
+	const [, redraw] = useState(0);
+	model.tick = () => redraw((value) => value + 1);
+	return (
+		<Composer draft="status" where={{ workspace: pi }} send={async () => undefined}>
+			{null}
+		</Composer>
+	);
+}
+
+function Field() {
+	return (
+		<IdeStatusControl
+			connected={model.connected}
+			lines={model.lines}
+			path="src/app.ts"
+			startLine={10}
+			endLine={12}
+			conversation={model.conversation}
+			text={text}
+			load={async () => (model.failList ? Promise.reject(new Error("offline")) : ides)}
+			choose={async (ide) => {
+				model.choices.push(ide);
+			}}
+		/>
+	);
+}
+
+function open(): Promise<PageStandIns> {
+	return pageStandIns(
+		{
+			tree: { workspace: pi, kind: ids.kind("pi.things.pi"), name: "Root" },
+			builtIns: ["transcript", "mentions", "preferences", "things"],
+			facets: [{ name: "pi-x-ide", facet }],
+			address: `/w/${pi}`,
+			allowWarnings: "the IDE status is drawn under a stand-in composer",
+		},
+		context,
+	);
+}
+
+function reset(): void {
+	model.connected = true;
+	model.lines = 3;
+	model.conversation = "conversation-1";
+	model.failList = false;
+	model.choices = [];
+}

@@ -22,6 +22,8 @@ pi
 
 打开文件、选中文本，在 Pi TUI 中按 `Ctrl+Alt+K` 即可将其作为 `@src/foo.ts#L10-L20` 附加。
 
+`packages/pi-roam` 是私有的 Pi Roam 适配器，只服务一个本地 IDE 对话。它不随 `pi-x-ide` 发布，也不改变 IDE 协议。
+
 ## 文档
 
 **学习**
@@ -36,6 +38,7 @@ pi
 - [安装 JetBrains 插件](docs/zh-CN/how-to/install-jetbrains.md)
 - [在 WSL2 中使用](docs/zh-CN/how-to/use-wsl2.md)
 - [排查连接问题](docs/zh-CN/how-to/troubleshoot-connection.md)
+- [安装 Pi Roam 适配器](docs/zh-CN/how-to/install-pi-roam.md)
 
 **参考**
 

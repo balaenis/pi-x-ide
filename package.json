@@ -42,7 +42,8 @@
   },
   "homepage": "https://github.com/balaenis/pi-x-ide#readme",
   "workspaces": [
-    "ide-plugins/vscode"
+    "ide-plugins/vscode",
+    "packages/pi-roam"
   ],
   "packageManager": "bun@1.3.14",
   "engines": {

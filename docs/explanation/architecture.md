@@ -33,7 +33,7 @@ User selects text in the IDE
                        │  Auth: x-pi-x-ide-authorization header
                        ▼
 ┌──────────────────────────────────────────────────────────┐
-│ Pi extension  (src/pi/connection.ts)                     │
+│ Pi extension  (src/core/connection.ts)                   │
 │                                                          │
 │  Receives the notification, caches it as                 │
 │  runtime.latestSelection, marks attachState = "pending", │
@@ -55,6 +55,10 @@ The attach shortcut (`Ctrl+Alt+K` in the TUI, or the IDE's attach command) sends
 an `at_mentioned` notification instead. That inserts the `@file#Lx-Ly` mention
 into the Pi input box and caches the selection text so it is ready for the next
 turn.
+
+The same client modules live in `src/core/`. The Pi CLI imports them. Pi Roam
+loads a bundle of those modules from `packages/pi-roam/generated/`. That package
+is private. It is not part of the `pi-x-ide` npm release.
 
 ## Why each editor connects differently
 

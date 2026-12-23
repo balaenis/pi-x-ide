@@ -1,0 +1,136 @@
+/* Use the same control padding and text metrics as Roam's footer figures. */
+.trigger {
+	--edge: var(--semantic-dimension-border-width-default);
+	--reach: var(--semantic-dimension-space-control-padding-inline-small);
+	position: relative;
+	display: inline-flex;
+	align-items: baseline;
+	flex: none;
+	order: 2;
+	margin-inline-start: calc(-1 * var(--reach));
+	padding-block: calc(var(--semantic-dimension-space-control-padding-block-small) - var(--edge));
+	padding-inline: calc(var(--reach) - var(--edge));
+	border: var(--edge) solid transparent;
+	border-radius: var(--semantic-dimension-radius-small);
+	background: var(--semantic-color-background-fill-ghost-neutral);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+	letter-spacing: var(--semantic-typography-ui-tertiary-letter-spacing);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	cursor: pointer;
+	transition: background-color var(--semantic-transition-feedback);
+}
+
+/* Keep the footer text baseline even when there is no line count. */
+.trigger::before {
+	content: "\200B";
+}
+
+.trigger::after {
+	content: "";
+	position: absolute;
+	inset-block: calc(-1 * var(--semantic-dimension-space-control-padding-block-small));
+	inset-inline: 0;
+}
+
+.icon {
+	align-self: center;
+	font-size: 0.9375rem;
+	line-height: 1;
+	/* The ⧉ glyph sits above the center of its line box. */
+	transform: translateY(1.5px);
+}
+
+.icon + span {
+	margin-inline-start: var(--semantic-dimension-space-gap-xx-small);
+}
+
+.trigger[data-connected="false"] .icon {
+	opacity: 0.55;
+}
+
+.trigger[data-selected="true"] .icon {
+	color: var(--semantic-color-text-link);
+}
+
+@media (hover: hover) {
+	.trigger:hover {
+		background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	}
+}
+
+.trigger:active,
+.trigger[data-popup-open] {
+	background: var(--semantic-color-background-fill-ghost-neutral-active);
+}
+
+.trigger:focus-visible {
+	border-color: var(--semantic-color-focus-ring);
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+}
+
+.popup {
+	gap: var(--semantic-dimension-space-gap-x-small);
+	inline-size: min(20rem, var(--available-width));
+}
+
+.title {
+	padding: var(--semantic-dimension-space-gap-x-small) var(--semantic-dimension-space-control-padding-inline-small)
+		var(--semantic-dimension-space-gap-small);
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: 600;
+}
+
+.row.row {
+	--button-fill-hover: var(--semantic-color-background-fill-secondary-hover);
+	--button-fill-active: var(--semantic-color-background-fill-secondary-active);
+	padding-block: var(--semantic-dimension-space-padding-medium);
+	text-align: start;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: 500;
+}
+
+.line {
+	display: flex;
+	align-items: baseline;
+	min-inline-size: 0;
+	gap: var(--semantic-dimension-space-gap-small);
+	justify-content: space-between;
+	inline-size: 100%;
+}
+
+.copy {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	min-inline-size: 0;
+}
+
+.copy > span {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.detail,
+.connected {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+}
+
+.connected {
+	flex: none;
+}
+
+.connected::before {
+	content: "";
+	display: inline-block;
+	vertical-align: middle;
+	margin-inline-end: var(--semantic-dimension-space-gap-x-small);
+	inline-size: 0.375rem;
+	block-size: 0.375rem;
+	border-radius: 50%;
+	background: var(--semantic-color-text-positive);
+}

@@ -1,7 +1,7 @@
 {
   "packages": {
     ".": {
-      "exclude-paths": ["ide-plugins/nvim"],
+      "exclude-paths": ["ide-plugins/nvim", "packages/pi-roam", "scripts/build-roam-client.mjs"],
       "extra-files": [
         {
           "type": "json",

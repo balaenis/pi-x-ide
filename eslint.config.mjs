@@ -25,7 +25,8 @@ export default defineConfig(
             "ide-plugins/vscode/*.mjs",
             "ide-plugins/vscode/scripts/*.mjs",
           ],
-          /* Node utility scripts are not under a tsconfig root, so we whitelist them explicitly */
+          // scripts/build-roam-client.mjs is the ninth utility outside a tsconfig root.
+          maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 16,
         },
         tsconfigRootDir: import.meta.dirname,
       },
@@ -98,6 +99,7 @@ export default defineConfig(
   {
     ignores: [
       "dist/",
+      "packages/pi-roam/",
       "ide-plugins/nvim/bin/",
       "ide-plugins/vscode/out/",
       "ide-plugins/vscode/dist/",
