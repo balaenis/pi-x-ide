@@ -27,7 +27,7 @@ mise run build
 To load the local build without installing globally:
 
 ```bash
-pi -e ./src/pi/index.ts
+pi -e ./packages/pi/src/index.ts
 ```
 
 ## Tasks

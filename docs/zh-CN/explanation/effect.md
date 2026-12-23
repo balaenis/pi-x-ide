@@ -1,6 +1,6 @@
 # Effect 采用说明
 
-Pi × IDE 在 Pi 侧把 [Effect](https://effect.website/) 当作**实现细节**，用于结构化失败、Schema 校验与可组合的异步流程。VS Code、测试与 Pi host 回调使用的公开 API 仍保持 Promise / 同步友好。本文面向改动 `src/shared/*` 或 `src/pi/*` 的贡献者。
+Pi × IDE 在 Pi 侧把 [Effect](https://effect.website/) 当作**实现细节**，用于结构化失败、Schema 校验与可组合的异步流程。VS Code、测试与 Pi host 回调使用的公开 API 仍保持 Promise / 同步友好。本文面向改动 `src/shared/*` 或 `packages/pi/src/*` 的贡献者。
 
 ## 为什么在这里用 Effect
 
@@ -28,15 +28,15 @@ Effect 不是产品功能，终端用户无需配置。
 | `src/shared/effect-schema.ts`                                                                              | Effect Schema 定义与 `decode*`                                                      |
 | `src/shared/schema.ts`                                                                                     | 稳定的 `is*` / `parse*` 门面                                                        |
 | `src/shared/jsonrpc-guard.ts`                                                                              | 无 Effect 的 `isJsonRpcRequest`，供 VS Code `ide-server` 依赖图使用                 |
-| `src/pi/index.ts`、`commands.ts`、`context.ts`、`ui.ts`、`state.ts`、`safety.ts`、`diagnostic-renderer.ts` | 轻量静态壳：注册、状态 UI、本地 diagnostic 渲染器、错误收敛（无 Effect、无 pi-tui） |
-| `src/pi/config-ui.ts`                                                                                      | Settings 对话框（pi-tui）；仅由 `/ide settings` 动态导入加载                        |
-| `src/pi/runtime-loader.ts`                                                                                 | 重型 runtime 动态边界：缓存的 `import("./runtime-services.js")`                     |
-| `src/pi/runtime-services.ts`                                                                               | 重型生命周期：discovery/install/connect/reconnect/Zed（可导入 Effect）              |
-| `src/pi/effect-boundary.ts`                                                                                | `runPiEffect` → `containPiError` + UI 状态（导入 Effect runtime）                   |
-| `src/pi/safety.ts`                                                                                         | 无 Effect 的 `containPiError`、`runPiBoundary`、`runPiBoundaryAsync`                |
-| `src/core/discovery.ts`、`ide-host.ts`、`src/pi/install.ts`                                                | Effect 程序 + Promise 门面。发现和 host 解析与 Pi Roam 共用。                       |
+| `packages/pi/src/index.ts`、`commands.ts`、`context.ts`、`ui.ts`、`state.ts`、`safety.ts`、`diagnostic-renderer.ts` | 轻量静态壳：注册、状态 UI、本地 diagnostic 渲染器、错误收敛（无 Effect、无 pi-tui） |
+| `packages/pi/src/config-ui.ts`                                                                             | Settings 对话框（pi-tui）；仅由 `/ide settings` 动态导入加载                        |
+| `packages/pi/src/runtime-loader.ts`                                                                        | 重型 runtime 动态边界：缓存的 `import("./runtime-services.js")`                     |
+| `packages/pi/src/runtime-services.ts`                                                                      | 重型生命周期：discovery/install/connect/reconnect/Zed（可导入 Effect）              |
+| `packages/pi/src/effect-boundary.ts`                                                                       | `runPiEffect` → `containPiError` + UI 状态（导入 Effect runtime）                   |
+| `packages/pi/src/safety.ts`                                                                                | 无 Effect 的 `containPiError`、`runPiBoundary`、`runPiBoundaryAsync`                |
+| `src/core/discovery.ts`、`ide-host.ts`、`packages/pi/src/install.ts`                                       | Effect 程序 + Promise 门面。发现和 host 解析与 Pi Roam 共用。                       |
 | `src/core/connection.ts`                                                                                   | 连接握手 Effect；tagged timeout 映射为 `IdeConnectionTimeoutError`                  |
-| `src/pi/reconnect.ts`、`zed.ts`                                                                            | reconnect 延迟与 Zed 轮询的可中断 fiber                                             |
+| `packages/pi/src/reconnect.ts`、`zed.ts`                                                                   | reconnect 延迟与 Zed 轮询的可中断 fiber                                             |
 
 VS Code 仍通过 `@shared/*` 引入必须保持无 Effect 的路径（`jsonrpc-guard`、protocol、lock-file 辅助）。若把 `effect-schema` 拉进 VS Code 包体，属于 escape hatch 失败：解码应留在 Pi 侧，或在包体膨胀时拆分 guard。
 

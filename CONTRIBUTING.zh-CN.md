@@ -24,7 +24,7 @@ mise run build
 加载本地构建（无需全局安装）：
 
 ```bash
-pi -e ./src/pi/index.ts
+pi -e ./packages/pi/src/index.ts
 ```
 
 ## 任务

@@ -42,7 +42,7 @@ User selects text in the IDE
                        │  on next user message
                        ▼
 ┌──────────────────────────────────────────────────────────┐
-│ Pi prompt lifecycle  (src/pi/context.ts)                 │
+│ Pi prompt lifecycle  (packages/pi/src/context.ts)       │
 │                                                          │
 │  before_agent_start: snapshots the pending selection.    │
 │  context_with_system: save attachments by message ID.    │
@@ -90,7 +90,7 @@ binary for your platform and falls back to Node if the download is unavailable.
 
 ### Zed polling
 
-Pi reads Zed's state database directly (`src/pi/zed.ts`). On each poll (default
+Pi reads Zed's state database directly (`packages/pi/src/zed.ts`). On each poll (default
 1000 ms, clampable to 100–2000 ms via `PI_X_IDE_ZED_POLL_INTERVAL_MS`):
 
 1. Check the SQLite WAL file's mtime — skip the expensive read if nothing changed
@@ -108,7 +108,7 @@ TUI cannot repaint or accept input while the single-threaded event loop is busy.
 Two rules keep the extension from making Pi feel frozen — both matter most on
 WSL, where `/mnt/c` is a 9P mount and every call is a round trip:
 
-1. **`session_start` never awaits discovery or connect.** `src/pi/index.ts`
+1. **`session_start` never awaits discovery or connect.** `packages/pi/src/index.ts`
    starts `startSession` as a background task (`runtime.startupTask`) and returns
    immediately; `session_shutdown` still awaits that task. The status widget
    shows a spinner first, so the wait is visible instead of silent.
