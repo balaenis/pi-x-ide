@@ -6,12 +6,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
-const REPO_ROOT = resolve(SCRIPT_DIR, "..");
-const ENTRY_POINT = join(REPO_ROOT, "src/pi/index.ts");
-const OUT_DIR = join(REPO_ROOT, "dist/src/pi");
-const ENTRY_OUT = join(OUT_DIR, "index.js");
-const ENTRY_MAP_OUT = join(OUT_DIR, "index.js.map");
-const CHUNKS_DIR = join(OUT_DIR, "chunks");
+const REPO_ROOT = resolve(SCRIPT_DIR, "../../..");
 
 // Host packages that must never appear as runtime external edges in generated output.
 // coding-agent stays in esbuild `external` for future safety checks (type-only imports
@@ -27,9 +22,23 @@ const HEAVY_INPUT_MARKERS = [
 const MAX_ENTRY_BYTES = 100 * 1024;
 const MAX_TOTAL_PI_ENTRY_BYTES = 1.5 * 1024 * 1024;
 
+function optionPath(flag) {
+  const index = process.argv.indexOf(flag);
+  const value = index === -1 ? undefined : process.argv[index + 1];
+  if (value === undefined || value.startsWith("--")) {
+    throw new Error(`${flag} requires a path`);
+  }
+  return resolve(process.cwd(), value);
+}
+
 async function main() {
-  await cleanPreviousOutputs();
-  await mkdir(OUT_DIR, { recursive: true });
+  const entryPoint = optionPath("--entry");
+  const outDir = optionPath("--out");
+  const entryOut = join(outDir, "index.js");
+  const entryMapOut = join(outDir, "index.js.map");
+  const chunksDir = join(outDir, "chunks");
+  await cleanPreviousOutputs(entryOut, entryMapOut, chunksDir);
+  await mkdir(outDir, { recursive: true });
 
   // CJS deps such as `ws` call require("events"). In ESM output esbuild's
   // __require shim only works when a CommonJS require exists in scope.
@@ -40,13 +49,13 @@ async function main() {
 
   const result = await esbuild.build({
     absWorkingDir: REPO_ROOT,
-    entryPoints: [ENTRY_POINT],
+    entryPoints: [entryPoint],
     bundle: true,
     splitting: true,
     format: "esm",
     platform: "node",
     target: "node26",
-    outdir: OUT_DIR,
+    outdir: outDir,
     entryNames: "index",
     chunkNames: "chunks/[name]-[hash]",
     external: [...PI_HOST_EXTERNAL_ALLOWLIST],
@@ -60,14 +69,14 @@ async function main() {
   });
 
   validateMetafile(result.metafile);
-  await validateOutputSizes();
-  console.log("Pi entry bundle complete:", relative(REPO_ROOT, ENTRY_OUT));
+  await validateOutputSizes(entryOut, chunksDir);
+  console.log("Pi entry bundle complete:", relative(REPO_ROOT, entryOut));
 }
 
-async function cleanPreviousOutputs() {
-  await rm(ENTRY_OUT, { force: true });
-  await rm(ENTRY_MAP_OUT, { force: true });
-  await rm(CHUNKS_DIR, { recursive: true, force: true });
+async function cleanPreviousOutputs(entryOut, entryMapOut, chunksDir) {
+  await rm(entryOut, { force: true });
+  await rm(entryMapOut, { force: true });
+  await rm(chunksDir, { recursive: true, force: true });
 }
 
 export function validateMetafile(metafile) {
@@ -189,21 +198,21 @@ function resolveOutputKey(fromKey, importPath, outputs) {
   return undefined;
 }
 
-async function validateOutputSizes() {
-  await access(ENTRY_OUT);
-  const entryBytes = (await stat(ENTRY_OUT)).size;
+async function validateOutputSizes(entryOut, chunksDir) {
+  await access(entryOut);
+  const entryBytes = (await stat(entryOut)).size;
   if (entryBytes > MAX_ENTRY_BYTES) {
     throw new Error(
-      `Pi entry too large: ${entryBytes} bytes > ${MAX_ENTRY_BYTES} bytes (${relative(REPO_ROOT, ENTRY_OUT)})`,
+      `Pi entry too large: ${entryBytes} bytes > ${MAX_ENTRY_BYTES} bytes (${relative(REPO_ROOT, entryOut)})`,
     );
   }
 
   let totalBytes = entryBytes;
   try {
-    const chunkNames = await readdir(CHUNKS_DIR);
+    const chunkNames = await readdir(chunksDir);
     for (const name of chunkNames) {
       if (!name.endsWith(".js")) continue;
-      totalBytes += (await stat(join(CHUNKS_DIR, name))).size;
+      totalBytes += (await stat(join(chunksDir, name))).size;
     }
   } catch (error) {
     if (error && typeof error === "object" && "code" in error && error.code !== "ENOENT") {

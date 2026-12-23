@@ -18,7 +18,7 @@
     "RELEASE.md"
   ],
   "scripts": {
-    "prepack": "rm -rf dist && bunx tsc -p tsconfig.publish.json && bun run scripts/build-pi-entry.mjs"
+    "prepack": "rm -rf dist && bunx tsc -p tsconfig.publish.json && node packages/pi/scripts/build-pi-entry.mjs --entry src/pi/index.ts --out dist/src/pi"
   },
   "keywords": [
     "pi-package",
@@ -43,6 +43,7 @@
   "homepage": "https://github.com/balaenis/pi-x-ide#readme",
   "workspaces": [
     "ide-plugins/vscode",
+    "packages/pi",
     "packages/pi-roam"
   ],
   "packageManager": "bun@1.5.0",

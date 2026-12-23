@@ -6,7 +6,7 @@ import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const TEST_DIR = dirname(fileURLToPath(import.meta.url));
-const BUILD_SCRIPT = join(TEST_DIR, "../../scripts/build-pi-entry.mjs");
+const BUILD_SCRIPT = join(TEST_DIR, "../../packages/pi/scripts/build-pi-entry.mjs");
 const ENTRY_OUTPUT = "dist/src/pi/index.js";
 const ENTRY_INPUT = "src/pi/index.ts";
 
