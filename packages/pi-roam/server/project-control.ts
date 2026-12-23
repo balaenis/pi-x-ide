@@ -29,6 +29,7 @@ import type { DirectoryConnections } from "./directories.ts";
 import { listedProjectIde, type RoamIdeClient } from "./ide-client.ts";
 import { type ProjectPlace, readProjectPlace, requireProjectFolder } from "./place.ts";
 
+/** Version 2 adds `hasSelection` to the preview. */
 const ProjectState = piXIdePlugin.document("project-control-state", {
 	schema: obj({
 		status: IdeConnectionStatus,
@@ -44,7 +45,7 @@ const ProjectState = piXIdePlugin.document("project-control-state", {
 			nul(),
 		]),
 	}),
-	version: 1,
+	version: 2,
 	persist: false,
 	initial: () => ({
 		status: "disconnected" as const,

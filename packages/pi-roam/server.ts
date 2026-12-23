@@ -26,6 +26,7 @@ import { requireConversationPlace } from "./server/place.ts";
 import { serveProjectControl } from "./server/project-control.ts";
 import { serveSnapshot } from "./server/snapshot.ts";
 
+/** Version 2 adds `hasSelection` to a selection. */
 const ControlState = piXIdePlugin.document("control-state", {
 	schema: obj({
 		status: IdeConnectionStatus,
@@ -43,7 +44,7 @@ const ControlState = piXIdePlugin.document("control-state", {
 			nul(),
 		]),
 	}),
-	version: 1,
+	version: 2,
 	persist: false,
 	initial: () => ({
 		status: "disconnected" as const,
