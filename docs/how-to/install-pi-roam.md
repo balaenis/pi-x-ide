@@ -46,8 +46,9 @@ Clear the selection or disconnect before you send sensitive material.
 
 For each message, including the first, the adapter reads the selection at the
 first model request, not when you click Send. For a queued message, this can
-be later. The model gets one extra text block if you have a selection. The
-adapter does not change the draft or the stored message. A model response
+be later. The model gets one extra text block if you have a selection or an
+open file, in the same form as the CLI selection reminder and naming the IDE.
+The adapter does not change the draft or the stored message. A model response
 can quote the code. Clear the selection or disconnect before sending if you
 do not want the model to receive it.
 

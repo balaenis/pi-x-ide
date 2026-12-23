@@ -73,6 +73,7 @@ it("has no selection before connect, then receives and clears one", async () => 
 	assert.equal(await cleared, undefined);
 	assert.equal(client.intent, "selection_cleared");
 	assert.equal(client.status, "connected");
+	assert.equal(client.block, undefined);
 });
 
 it("reports a choice without opening either socket when automatic discovery finds two IDEs", async () => {
@@ -148,6 +149,7 @@ it("clears the snapshot when the IDE socket closes", async () => {
 	server = undefined;
 	assert.equal(await lost, undefined);
 	assert.equal(client.status, "disconnected");
+	assert.equal(client.block, undefined);
 });
 
 it("keeps the notification text and ignores a late event from the previous socket", async () => {
@@ -211,6 +213,70 @@ it("keeps the notification text and ignores a late event from the previous socke
 	assert.equal(late, false);
 	assert.equal(client.captured?.text, "second snapshot");
 	assert.equal(client.status, "connected");
+});
+
+it("formats the model block with the real IDE source and the CLI text for every selection shape", async () => {
+	let current: EditorSelectionSnapshot = snapshot;
+	lockDir = await mkdtemp(join(tmpdir(), "pi-x-ide-locks-"));
+	server = new IdeWebSocketServer(token, { name: "Test IDE", ide: "vscode" }, () => current);
+	const port = await server.start();
+	await writeLock(lockDir, "vscode.lock", port, cwd);
+	client = new RoamIdeClient({ cwd, lockDir });
+	const first = waitFor(client, (value) => value?.ranges[0]?.text === "const value = 1;");
+	await client.connect();
+	await first;
+	const open = "<system-reminder><selected-context>\n";
+	const end = "</selected-context></system-reminder>\n\n";
+	assert.equal(
+		client.block,
+		`${open}The user selected L10 from \`${snapshot.filePath}\` in vscode:\n\`\`\`\nconst value = 1;\n\`\`\`\nThis may or may not be relevant.\n${end}`,
+	);
+
+	// An open file without a selection names the file instead of an empty L1 selection.
+	current = { ...snapshot, ranges: [] };
+	const opened = waitFor(client, (value) => value?.ranges.length === 0);
+	server.broadcast({ jsonrpc: "2.0", method: "selection_changed", params: current });
+	await opened;
+	assert.equal(
+		client.block,
+		`${open}The user currently has \`${snapshot.filePath}\` open in vscode. This may or may not be relevant.\n${end}`,
+	);
+
+	// Multiple ranges render one section each, with the IDE that sent them.
+	current = {
+		...snapshot,
+		source: "zed",
+		ranges: [
+			{ text: "first range", selection: { start: { line: 2, character: 0 }, end: { line: 4, character: 3 } } },
+			{ text: "second range", selection: { start: { line: 6, character: 0 }, end: { line: 6, character: 5 } } },
+		],
+	};
+	const sections = waitFor(client, (value) => value?.ranges[0]?.text === "first range");
+	server.broadcast({ jsonrpc: "2.0", method: "selection_changed", params: current });
+	await sections;
+	assert.equal(
+		client.block,
+		`${open}Selection 1 L3-L5 from \`${snapshot.filePath}\` in zed:\n\`\`\`\nfirst range\n\`\`\`\nSelection 2 L7 from \`${snapshot.filePath}\` in zed:\n\`\`\`\nsecond range\n\`\`\`\nThis may or may not be relevant.\n${end}`,
+	);
+
+	// Text past the shared budget is cut and says so.
+	current = {
+		...snapshot,
+		source: "nvim",
+		ranges: [
+			{
+				text: "x".repeat(24_001),
+				selection: { start: { line: 0, character: 0 }, end: { line: 0, character: 24_001 } },
+			},
+		],
+	};
+	const cut = waitFor(client, (value) => value?.ranges[0]?.text.length === 24_001);
+	server.broadcast({ jsonrpc: "2.0", method: "selection_changed", params: current });
+	await cut;
+	assert.equal(
+		client.block,
+		`${open}The user selected L1 from \`${snapshot.filePath}\` in nvim:\n\`\`\`\n${"x".repeat(24_000)}\n\`\`\`\nThis may or may not be relevant.\n[Selection text truncated to keep the prompt size bounded.]\n${end}`,
+	);
 });
 
 it("lists both matches without the token and connects the chosen id", async () => {

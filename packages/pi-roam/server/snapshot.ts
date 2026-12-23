@@ -22,9 +22,9 @@ export function serveSnapshot(host: FacetHost<PiRoamPrincipal>, directories: Dir
 				if (session === undefined) return { kind: "absent" as const };
 				const live = await readable(directories, session, conversation, person, ctx);
 				if (live === undefined) return { kind: "absent" as const };
-				const selection = live.client.captured;
-				if (selection === undefined) return { kind: "empty" as const, generation: live.generation };
-				return { kind: "selection" as const, generation: live.generation, selection };
+				const block = live.client.block;
+				if (block === undefined) return { kind: "empty" as const, generation: live.generation };
+				return { kind: "selection" as const, generation: live.generation, block };
 			},
 			held: async ({ conversation, person, generation }, ctx) => {
 				const session = workerSession(ctx);

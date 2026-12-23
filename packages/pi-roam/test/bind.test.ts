@@ -131,7 +131,9 @@ it("gives the bound selection only to that session's worker, without text on a l
 		const first = selected(
 			await askWorker(session, (snap, ctx) => snap.capture({ conversation: main, person: maker.person }, ctx)),
 		);
-		assert.equal(first.text, "const value = 1;");
+		assert.ok(first.block.includes("The user selected L10 from"));
+		assert.ok(first.block.includes("in vscode:"));
+		assert.ok(first.block.includes("const value = 1;"));
 		assert.deepEqual(
 			await askWorker(session, (snap, ctx) =>
 				snap.held({ conversation: main, person: maker.person, generation: first.generation }, ctx),
@@ -158,7 +160,9 @@ it("gives the bound selection only to that session's worker, without text on a l
 		const second = selected(
 			await askWorker(session, (snap, ctx) => snap.capture({ conversation: main, person: maker.person }, ctx)),
 		);
-		assert.equal(second.text, "const next = 2;");
+		assert.ok(second.block.includes("The user selected L3 from"));
+		assert.ok(second.block.includes("in vscode:"));
+		assert.ok(second.block.includes("const next = 2;"));
 		assert.equal(second.generation, first.generation);
 
 		ide?.broadcast({
@@ -214,7 +218,7 @@ it("gives the bound selection only to that session's worker, without text on a l
 		const rebound = selected(
 			await askWorker(session, (snap, ctx) => snap.capture({ conversation: main, person: maker.person }, ctx)),
 		);
-		assert.equal(rebound.text, "const value = 1;");
+		assert.ok(rebound.block.includes("const value = 1;"));
 		assert.ok(rebound.generation > first.generation);
 		assert.deepEqual(
 			await askWorker(session, (snap, ctx) =>
@@ -266,7 +270,7 @@ it("only returns the author’s own selection in private and shared sessions", a
 				snap.capture({ conversation: sharedMain.main, person: maker.person }, ctx),
 			),
 		);
-		assert.equal(snapshot.text, "const value = 1;");
+		assert.ok(snapshot.block.includes("const value = 1;"));
 		await grant(maker, shared, ben.person, "editor");
 		assert.deepEqual(
 			await askWorker(shared, (snap, ctx) =>
@@ -475,14 +479,14 @@ function hold(maker: PagePerson, session: SessionId, conversation: string, run: 
 	);
 }
 
-function selected(value: { kind: string; generation?: number; selection?: { text: string } }): {
+function selected(value: { kind: string; generation?: number; block?: string }): {
 	generation: number;
-	text: string;
+	block: string;
 } {
 	assert.equal(value.kind, "selection");
 	assert.equal(typeof value.generation, "number");
-	assert.ok(value.selection);
-	return { generation: value.generation ?? 0, text: value.selection.text };
+	assert.ok(typeof value.block === "string");
+	return { generation: value.generation ?? 0, block: value.block };
 }
 
 function askWorker(
@@ -492,14 +496,14 @@ function askWorker(
 			capture(
 				input: { conversation: string; person: string },
 				ctx: object,
-			): Promise<{ kind: string; generation?: number; selection?: { text: string } }>;
+			): Promise<{ kind: string; generation?: number; block?: string }>;
 			held(
 				input: { conversation: string; person: string; generation: number },
 				ctx: object,
 			): Promise<{ kind: string }>;
 		},
 		ctx: object,
-	) => Promise<{ kind: string; generation?: number; selection?: { text: string } }>,
+	) => Promise<{ kind: string; generation?: number; block?: string }>,
 ) {
 	return server.host.root(
 		async (ctx) => {
@@ -507,7 +511,7 @@ function askWorker(
 				capture(
 					input: { conversation: string; person: string },
 					ctx: object,
-				): Promise<{ kind: string; generation?: number; selection?: { text: string } }>;
+				): Promise<{ kind: string; generation?: number; block?: string }>;
 				held(
 					input: { conversation: string; person: string; generation: number },
 					ctx: object,

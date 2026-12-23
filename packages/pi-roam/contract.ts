@@ -121,12 +121,8 @@ export const ProjectIdeControl = piXIdePlugin.remote(
 	{ linger: false },
 );
 
-const SnapshotSelection = obj({
-	path: str({ min: 1, max: 4_000 }),
-	text: str({ max: 24_000 }),
-	startLine: int({ min: 1 }),
-	endLine: int({ min: 1 }),
-});
+/** The model-visible selection block, formatted like the CLI extension's; the formatter bounds the selection text. */
+const SelectionBlock = str({ min: 1, max: 1_000_000 });
 
 /**
  * What the session's worker may learn about the bound IDE.
@@ -142,7 +138,7 @@ export const SelectionSnapshot = piXIdePlugin.remote("snapshot", {
 		capture: method(
 			obj({ conversation: str({ min: 1, max: 200 }), person: PersonId }),
 			union([
-				obj({ kind: lit("selection"), generation: int({ min: 1 }), selection: SnapshotSelection }),
+				obj({ kind: lit("selection"), generation: int({ min: 1 }), block: SelectionBlock }),
 				obj({ kind: lit("empty"), generation: int({ min: 1 }) }),
 				obj({ kind: lit("absent") }),
 			]),

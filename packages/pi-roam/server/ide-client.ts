@@ -6,6 +6,7 @@ import { isAbsolute, relative, sep } from "node:path";
 import {
 	discoverIdeCandidates,
 	type EditorSelectionSnapshot,
+	formatEditorContext,
 	IdeConnection,
 	type LockFileCandidate,
 } from "../generated/client.mjs";
@@ -25,6 +26,8 @@ export type RoamIdeClientOptions = {
 export class RoamIdeClient {
 	selection: EditorSelectionSnapshot | undefined;
 	captured: CapturedSelection | undefined;
+	/** The model-visible reminder, the same text the CLI extension attaches (its trailing newline included). */
+	block: string | undefined;
 	intent: RoamIdeIntent | undefined;
 	status: RoamIdeStatus = "disconnected";
 	connectedId: string | undefined;
@@ -120,6 +123,7 @@ export class RoamIdeClient {
 		this.selection = selection;
 		this.intent = intent;
 		this.captured = selection === undefined ? undefined : capture(selection, this.options.cwd);
+		this.block = selection === undefined ? undefined : `${formatEditorContext(selection)}\n`;
 		for (const listener of this.listeners) listener(selection);
 	}
 }

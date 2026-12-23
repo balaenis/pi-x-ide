@@ -48,14 +48,14 @@ async function readCapture(
 		const held = host.hold(SelectionSnapshot, {}, ctx);
 		try {
 			const answer = await held.capture({ conversation, person }, ctx);
-			if (answer.kind === "selection") return { generation: answer.generation, selection: answer.selection };
-			if (answer.kind === "empty") return { generation: answer.generation, selection: null };
-			return { generation: 0, selection: null };
+			if (answer.kind === "selection") return { generation: answer.generation, block: answer.block };
+			if (answer.kind === "empty") return { generation: answer.generation, block: null };
+			return { generation: 0, block: null };
 		} finally {
 			held.release();
 		}
 	} catch {
-		return { generation: 0, selection: null };
+		return { generation: 0, block: null };
 	}
 }
 

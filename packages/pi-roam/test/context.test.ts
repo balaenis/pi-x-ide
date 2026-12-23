@@ -17,26 +17,18 @@ import {
 	Harness,
 	MemoryStorage,
 } from "@earendil-works/pi-roam/v1/worker";
-import type { CapturedSelection } from "../server/binding.ts";
-import { formatCapturedSelection, selectionContextExtension } from "../worker/context.ts";
+import { selectionContextExtension } from "../worker/context.ts";
 
 const author = {
 	kind: "person" as const,
 	person: ids.person("alex"),
 	name: "Alex",
 };
-const selection: CapturedSelection = {
-	path: "src/app.ts",
-	text: "const value = 1;",
-	startLine: 9,
-	endLine: 20,
-};
-const later: CapturedSelection = {
-	path: "src/next.ts",
-	text: "const next = 2;",
-	startLine: 3,
-	endLine: 4,
-};
+// The server formats the selection block (client.test.ts locks its text); the worker places it verbatim.
+const block =
+	"<system-reminder><selected-context>\nThe user selected L9-L20 from `src/app.ts` in vscode:\n```\nconst value = 1;\n```\nThis may or may not be relevant.\n</selected-context></system-reminder>\n\n";
+const laterBlock =
+	"<system-reminder><selected-context>\nThe user selected L3-L4 from `src/next.ts` in vscode:\n```\nconst next = 2;\n```\nThis may or may not be relevant.\n</selected-context></system-reminder>\n\n";
 
 type SeenMessage = { readonly role?: string; readonly content?: unknown };
 
@@ -54,7 +46,7 @@ function marked(messages: readonly SeenMessage[], block: string): number[] {
 }
 
 async function capture(options: {
-	readonly selections: readonly (CapturedSelection | null)[];
+	readonly blocks: readonly (string | null)[];
 	/** When set, only this person receives the selection. Another author still asks, and gets none. */
 	readonly bound?: PersonId;
 	readonly held?: (call: number) => boolean;
@@ -82,13 +74,13 @@ async function capture(options: {
 				const expected = options.inputs[captures]?.author ?? author;
 				if (expected.kind === "person") assert.equal(person, expected.person);
 				const allowed = options.bound === undefined || person === options.bound;
-				const selection = !allowed
+				const block = !allowed
 					? null
-					: captures < options.selections.length
-						? (options.selections[captures] ?? null)
-						: later;
+					: captures < options.blocks.length
+						? (options.blocks[captures] ?? null)
+						: laterBlock;
 				captures += 1;
-				return { generation: captures, selection };
+				return { generation: captures, block };
 			},
 			held: async () => {
 				holds += 1;
@@ -138,20 +130,9 @@ async function capture(options: {
 	}
 }
 
-it("formats the captured selection as one IDE context block", () => {
-	const block = formatCapturedSelection(selection);
-	assert.match(block, /<system-reminder><selected-context>/);
-	assert.match(block, /L9-L20/);
-	assert.match(block, /`src\/app\.ts`/);
-	assert.match(block, /const value = 1;/);
-	assert.match(block, /This may or may not be relevant\./);
-	assert.equal(block.includes("selected-context"), true);
-});
-
 it("adds one block to the proven human message and leaves the draft unchanged", async () => {
-	const block = formatCapturedSelection(selection);
 	const { seen, captures } = await capture({
-		selections: [selection],
+		blocks: [block],
 		inputs: [{ text: "hello" }],
 		responses: [fauxAssistantMessage("ok")],
 	});
@@ -167,9 +148,8 @@ it("adds one block to the proven human message and leaves the draft unchanged", 
 });
 
 it("freezes an empty selection and does not add a later one", async () => {
-	const block = formatCapturedSelection(selection);
 	const { seen, captures } = await capture({
-		selections: [null],
+		blocks: [null],
 		inputs: [{ text: "hello" }],
 		responses: [
 			fauxAssistantMessage("overloaded", { stopReason: "error", errorMessage: "overloaded" }),
@@ -178,14 +158,13 @@ it("freezes an empty selection and does not add a later one", async () => {
 	});
 	assert.equal(seen.length, 2);
 	for (const messages of seen) assert.deepEqual(marked(messages, block), []);
-	assert.deepEqual(marked(seen[1] ?? [], formatCapturedSelection(later)), []);
+	assert.deepEqual(marked(seen[1] ?? [], laterBlock), []);
 	assert.equal(captures, 1);
 });
 
 it("keeps the frozen block on the tool round and does not read a newer selection", async () => {
-	const block = formatCapturedSelection(selection);
 	const { seen, captures } = await capture({
-		selections: [selection],
+		blocks: [block],
 		inputs: [{ text: "hello" }],
 		responses: [
 			fauxAssistantMessage(fauxToolCall("count", { n: 1 }), { stopReason: "toolUse" }),
@@ -198,15 +177,14 @@ it("keeps the frozen block on the tool round and does not read a newer selection
 		const hits = marked(messages, block);
 		assert.equal(hits.length, 1);
 		assert.equal(messages[hits[0] ?? -1]?.role, "user");
-		assert.equal(marked(messages, formatCapturedSelection(later)).length, 0);
+		assert.equal(marked(messages, laterBlock).length, 0);
 	}
 	assert.equal(captures, 1);
 });
 
 it("drops the frozen block when the binding is no longer authorized", async () => {
-	const block = formatCapturedSelection(selection);
 	const { seen, captures } = await capture({
-		selections: [selection],
+		blocks: [block],
 		held: () => false,
 		inputs: [{ text: "hello" }],
 		responses: [
@@ -221,9 +199,8 @@ it("drops the frozen block when the binding is no longer authorized", async () =
 });
 
 it("keeps an earlier identical prompt free of the later selection", async () => {
-	const block = formatCapturedSelection(selection);
 	const { seen } = await capture({
-		selections: [null, selection],
+		blocks: [null, block],
 		inputs: [{ text: "same words" }, { text: "same words" }],
 		responses: [fauxAssistantMessage("one"), fauxAssistantMessage("two")],
 	});
@@ -237,9 +214,8 @@ it("keeps an earlier identical prompt free of the later selection", async () => 
 });
 
 it("does not add a block to a plugin input", async () => {
-	const block = formatCapturedSelection(selection);
 	const { seen, captures } = await capture({
-		selections: [selection],
+		blocks: [block],
 		inputs: [
 			{
 				text: "hello",
@@ -254,14 +230,13 @@ it("does not add a block to a plugin input", async () => {
 });
 
 it("does not attach the bound selection to another person's message", async () => {
-	const block = formatCapturedSelection(selection);
 	const ben = {
 		kind: "person" as const,
 		person: ids.person("ben"),
 		name: "Ben",
 	};
 	const { seen, captures } = await capture({
-		selections: [selection, selection],
+		blocks: [block, block],
 		bound: author.person,
 		inputs: [{ text: "from ben", author: ben }, { text: "from alex" }],
 		responses: [fauxAssistantMessage("no"), fauxAssistantMessage("yes")],
@@ -274,9 +249,8 @@ it("does not attach the bound selection to another person's message", async () =
 });
 
 it("repeats one block when the model request is retried", async () => {
-	const block = formatCapturedSelection(selection);
 	const { seen, captures } = await capture({
-		selections: [selection],
+		blocks: [block],
 		inputs: [{ text: "hello" }],
 		responses: [
 			fauxAssistantMessage("overloaded", { stopReason: "error", errorMessage: "overloaded" }),
@@ -288,7 +262,7 @@ it("repeats one block when the model request is retried", async () => {
 		const hits = marked(messages, block);
 		assert.equal(hits.length, 1);
 		assert.equal(texts(messages[hits[0] ?? -1]).filter((part) => part === block).length, 1);
-		assert.equal(marked(messages, formatCapturedSelection(later)).length, 0);
+		assert.equal(marked(messages, laterBlock).length, 0);
 	}
 	assert.equal(captures, 1);
 });

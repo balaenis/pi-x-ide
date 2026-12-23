@@ -14,13 +14,11 @@ import {
 	type Submission,
 	type SubmissionId,
 } from "@earendil-works/pi-roam/v1/worker";
-import type { CapturedSelection } from "../server/binding.ts";
-
-const MAX_SELECTION_CHARS = 24_000;
 
 export type FrozenSelection = {
 	readonly generation: number;
-	readonly selection: CapturedSelection | null;
+	/** The selection block the server formatted (same text as the CLI attaches); null when there is none. */
+	readonly block: string | null;
 };
 
 /** What the worker asks the server. `held` must not return selection text. The person is the message author. */
@@ -36,28 +34,9 @@ export type SubmissionLookup = {
 
 type Freeze = {
 	generation: number;
-	selection: CapturedSelection | null;
+	block: string | null;
 	dropped: boolean;
 };
-
-/** The same block the CLI sends, from a selection the IDE client already captured. */
-export function formatCapturedSelection(selection: CapturedSelection): string {
-	const truncated = selection.text.length > MAX_SELECTION_CHARS;
-	const text = truncated ? selection.text.slice(0, MAX_SELECTION_CHARS) : selection.text;
-	const range =
-		selection.startLine === selection.endLine
-			? `L${selection.startLine}`
-			: `L${selection.startLine}-L${selection.endLine}`;
-	const suffix = truncated ? "\n[Selection text truncated to keep the prompt size bounded.]" : "";
-	return `<system-reminder><selected-context>
-The user selected ${range} from \`${selection.path}\` in unknown:
-\`\`\`
-${text}
-\`\`\`
-This may or may not be relevant.${suffix}
-</selected-context></system-reminder>
-`;
-}
 
 /**
  * One extra text block on a copy of the proven human message.
@@ -111,10 +90,10 @@ async function projectRequest(
 		const index = messages.indexOf(target);
 		if (index < 0) continue;
 		const freeze = await freezeOf(api, status.entry, author.person, source, frozen, ctx);
-		if (freeze.dropped || freeze.selection === null) continue;
+		if (freeze.dropped || freeze.block === null) continue;
 		const next = messages[index];
 		if (next === undefined) continue;
-		messages[index] = withBlock(next, formatCapturedSelection(freeze.selection));
+		messages[index] = withBlock(next, freeze.block);
 		changed = true;
 	}
 	return changed ? messages : undefined;
@@ -131,14 +110,14 @@ async function freezeOf(
 	const key = `${api.conversationId}:${entry}`;
 	const existing = frozen.get(key);
 	if (existing !== undefined) {
-		if (!existing.dropped && existing.selection !== null) {
+		if (!existing.dropped && existing.block !== null) {
 			const ok = await source.held(conversationKey(api.conversationId), person, existing.generation, ctx);
 			if (!ok) existing.dropped = true;
 		}
 		return existing;
 	}
 	const captured = await source.capture(conversationKey(api.conversationId), person, ctx);
-	const created: Freeze = { generation: captured.generation, selection: captured.selection, dropped: false };
+	const created: Freeze = { generation: captured.generation, block: captured.block, dropped: false };
 	frozen.set(key, created);
 	return created;
 }
