@@ -9,13 +9,20 @@ import { type StatusText, statusButtonText, statusDetail } from "./status-label.
 
 const HINT_DELAY_MS = 300;
 
+/** Which composer this button is acting for. The key changes when the scope changes. */
+export type IdeScope =
+	| { readonly kind: "session"; readonly key: string; readonly conversation: string }
+	| { readonly kind: "pending"; readonly key: string }
+	| { readonly kind: "project"; readonly key: string; readonly folder: string }
+	| { readonly kind: "unavailable"; readonly key: string; readonly reason: string };
+
 export type IdeStatusProps = {
 	readonly connected: boolean;
 	readonly lines: number;
 	readonly path?: string;
 	readonly startLine?: number;
 	readonly endLine?: number;
-	readonly conversation: string | undefined;
+	readonly scope: IdeScope;
 	readonly text: StatusText;
 	readonly load: () => Promise<readonly PickerIde[]>;
 	readonly choose: (ide: string, disconnect: boolean) => Promise<void>;
@@ -32,47 +39,68 @@ export function IdeStatusControl(props: IdeStatusProps) {
 	const [retry, setRetry] = useState(0);
 	const loadRef = useRef(props.load);
 	const textRef = useRef(props.text);
+	const scopeKeyRef = useRef(props.scope.key);
 	loadRef.current = props.load;
 	textRef.current = props.text;
+	scopeKeyRef.current = props.scope.key;
 	const label = statusButtonText(props);
 	const detail = statusDetail(props, props.text);
+	const hint =
+		props.scope.kind === "project" ? props.text("projectDefault", { folder: props.scope.folder }) : undefined;
+	const hover = hint === undefined ? detail : `${hint} — ${detail}`;
+	const listed = props.scope.kind === "session" || props.scope.kind === "project";
+	const scopeKey = props.scope.key;
 
 	const selected = props.connected && props.lines > 0;
 	const selectionLabel =
 		props.lines === 1 ? props.text("statusSelected") : props.text("statusLines", { count: props.lines });
-	const description = selected ? `${selectionLabel} — ${detail}` : detail;
+	const description = selected ? `${selectionLabel} — ${hover}` : hover;
 
 	useEffect(() => {
-		if (!open || props.conversation === undefined || retry < 0) return undefined;
+		const generation = scopeKey;
+		setRows(undefined);
+		setError(undefined);
+		setPending(undefined);
+		return () => {
+			if (scopeKeyRef.current !== generation) setRows(undefined);
+		};
+	}, [scopeKey]);
+
+	useEffect(() => {
+		if (!open || !listed || retry < 0) return undefined;
+		const generation = scopeKey;
 		const controller = new AbortController();
 		setRows(undefined);
 		setError(undefined);
 		setPending(undefined);
 		void loadRef.current().then(
 			(value) => {
-				if (!controller.signal.aborted) setRows(value);
+				if (!controller.signal.aborted && scopeKeyRef.current === generation) setRows(value);
 			},
 			(cause: unknown) => {
-				if (!controller.signal.aborted) {
+				if (!controller.signal.aborted && scopeKeyRef.current === generation) {
 					setError(cause instanceof Error ? cause.message : textRef.current("errorList"));
 				}
 			},
 		);
 		return () => controller.abort();
-	}, [open, props.conversation, retry]);
+	}, [open, listed, scopeKey, retry]);
 
 	const options = rows === undefined ? [] : pickerRows(rows, props.text("workspaceUnknown"));
 	const choose = (ide: string, disconnect: boolean) => {
 		if (pending !== undefined) return;
+		const generation = scopeKey;
 		setPending(ide);
 		setError(undefined);
 		void props.choose(ide, disconnect).then(
 			() => {
+				if (scopeKeyRef.current !== generation) return;
 				setPending(undefined);
 				popup.onOpenChange(false);
 				triggerRef.current?.focus();
 			},
 			(cause: unknown) => {
+				if (scopeKeyRef.current !== generation) return;
 				setPending(undefined);
 				setError(cause instanceof Error ? cause.message : props.text("errorChoice"));
 			},
@@ -101,7 +129,7 @@ export function IdeStatusControl(props: IdeStatusProps) {
 				</Tooltip.Trigger>
 				<Tooltip.Portal>
 					<Tooltip.Positioner side="top">
-						<Tooltip.Popup>{detail}</Tooltip.Popup>
+						<Tooltip.Popup>{hover}</Tooltip.Popup>
 					</Tooltip.Positioner>
 				</Tooltip.Portal>
 			</Tooltip.Root>
@@ -110,12 +138,13 @@ export function IdeStatusControl(props: IdeStatusProps) {
 					<Popover.Popup className={styles.popup}>
 						<Popover.Title className={styles.title}>{props.text("pickerTitle")}</Popover.Title>
 						<Separator />
-						{props.conversation === undefined ? <p>{props.text("pickerSession")}</p> : null}
-						{props.conversation !== undefined && rows === undefined && error === undefined ? (
+						{props.scope.kind === "unavailable" ? <p>{props.scope.reason}</p> : null}
+						{props.scope.kind === "pending" ? <p aria-live="polite">{props.text("pickerLoading")}</p> : null}
+						{listed && rows === undefined && error === undefined ? (
 							<p aria-live="polite">{props.text("pickerLoading")}</p>
 						) : null}
 						{error !== undefined ? <p role="alert">{error}</p> : null}
-						{error !== undefined && rows === undefined ? (
+						{listed && error !== undefined && rows === undefined ? (
 							<Button
 								density="compact"
 								hierarchy="tertiary"
@@ -125,28 +154,32 @@ export function IdeStatusControl(props: IdeStatusProps) {
 								{props.text("pickerRetry")}
 							</Button>
 						) : null}
-						{rows !== undefined && rows.length === 0 ? <p>{props.text("pickerEmpty")}</p> : null}
-						{options.map((option) => (
-							<Button
-								key={option.id}
-								type="button"
-								hierarchy="tertiary"
-								semantic="neutral"
-								className={styles.row}
-								aria-pressed={option.active}
-								aria-description={option.title}
-								disabled={pending !== undefined}
-								onClick={() => choose(option.id, option.disconnect)}
-							>
-								<span className={styles.line}>
-									<span className={styles.copy}>
-										<span>{option.label}</span>
-										<span className={styles.detail}>{option.detail}</span>
-									</span>
-									{option.active && <span className={styles.connected}>{props.text("pickerConnected")}</span>}
-								</span>
-							</Button>
-						))}
+						{listed && rows !== undefined && rows.length === 0 ? <p>{props.text("pickerEmpty")}</p> : null}
+						{listed
+							? options.map((option) => (
+									<Button
+										key={option.id}
+										type="button"
+										hierarchy="tertiary"
+										semantic="neutral"
+										className={styles.row}
+										aria-pressed={option.active}
+										aria-description={option.title}
+										disabled={pending !== undefined}
+										onClick={() => choose(option.id, option.disconnect)}
+									>
+										<span className={styles.line}>
+											<span className={styles.copy}>
+												<span>{option.label}</span>
+												<span className={styles.detail}>{option.detail}</span>
+											</span>
+											{option.active && (
+												<span className={styles.connected}>{props.text("pickerConnected")}</span>
+											)}
+										</span>
+									</Button>
+								))
+							: null}
 					</Popover.Popup>
 				</Popover.Positioner>
 			</Popover.Portal>

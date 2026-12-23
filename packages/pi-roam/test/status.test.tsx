@@ -26,6 +26,7 @@ const english: Record<string, string> = {
 	pickerLoading: "Loading IDEs…",
 	pickerEmpty: "No IDE is available",
 	pickerSession: "Open a session to choose an IDE",
+	projectDefault: "Project default folder: {folder}",
 	pickerRetry: "Retry",
 	errorList: "The IDE list could not be loaded",
 	errorChoice: "The IDE could not be changed",
@@ -111,7 +112,7 @@ it("switches to another IDE and restores focus", async () => {
 			path="src/app.ts"
 			startLine={10}
 			endLine={10}
-			conversation="conversation-1"
+			scope={{ kind: "session", key: "conversation-1", conversation: "conversation-1" }}
 			text={text}
 			load={async () => ides}
 			choose={async (ide) => {
@@ -136,7 +137,7 @@ it("disconnects the connected row and closes on Escape", async () => {
 		<IdeStatusControl
 			connected
 			lines={0}
-			conversation="conversation-1"
+			scope={{ kind: "session", key: "conversation-1", conversation: "conversation-1" }}
 			text={text}
 			load={async () => ides}
 			choose={async (ide, disconnect) => {
@@ -160,14 +161,14 @@ it("shows an empty list, a missing session, and a retry", async () => {
 		<IdeStatusControl
 			connected={false}
 			lines={0}
-			conversation={undefined}
+			scope={{ kind: "unavailable", key: "none", reason: "This place is not a project." }}
 			text={text}
 			load={async () => ides}
 			choose={async () => undefined}
 		/>,
 	);
 	await page.user.click(await page.screen.findByRole("button", { name: /No IDE is connected/ }));
-	assert.ok(await page.screen.findByText("Open a session to choose an IDE"));
+	assert.ok(await page.screen.findByText("This place is not a project."));
 });
 
 it("shows a list error and retries to an empty list", async () => {
@@ -178,7 +179,7 @@ it("shows a list error and retries to an empty list", async () => {
 		<IdeStatusControl
 			connected={false}
 			lines={0}
-			conversation="conversation-1"
+			scope={{ kind: "session", key: "conversation-1", conversation: "conversation-1" }}
 			text={text}
 			load={async () => {
 				attempts += 1;
@@ -213,7 +214,7 @@ function Field() {
 			path="src/app.ts"
 			startLine={10}
 			endLine={12}
-			conversation={model.conversation}
+			scope={{ kind: "session", key: model.conversation ?? "pending", conversation: model.conversation ?? "" }}
 			text={text}
 			load={async () => (model.failList ? Promise.reject(new Error("offline")) : ides)}
 			choose={async (ide) => {

@@ -168,3 +168,17 @@ export function listedIde(candidate: LockFileCandidate): {
 		pid: candidate.lock.pid ?? null,
 	};
 }
+
+/**
+ * A project row. Only the folder that matched this project is returned.
+ * Other roots in the same lock stay on the server.
+ */
+export function listedProjectIde(candidate: LockFileCandidate): {
+	id: string;
+	name: string;
+	workspaces: string[];
+	pid: number | null;
+} {
+	const row = listedIde(candidate);
+	return { ...row, workspaces: candidate.workspaceFolder === "" ? [] : [candidate.workspaceFolder] };
+}

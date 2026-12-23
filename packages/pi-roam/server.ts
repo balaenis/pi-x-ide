@@ -21,6 +21,7 @@ import { IdeConnectionStatus, IdeControl } from "./contract.ts";
 import { piXIdePlugin } from "./plugin.ts";
 import { listedIde, RoamIdeClient } from "./server/ide-client.ts";
 import { requireConversationPlace } from "./server/place.ts";
+import { serveProjectControl } from "./server/project-control.ts";
 
 const ControlState = piXIdePlugin.document("control-state", {
 	schema: obj({
@@ -58,6 +59,7 @@ type Draft = {
 };
 
 export default defineFacet((host) => {
+	serveProjectControl(host);
 	host.serve(
 		IdeControl,
 		({ session }, _principal, _admitted, self) => {

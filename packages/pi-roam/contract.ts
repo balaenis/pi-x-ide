@@ -13,6 +13,7 @@ import {
 	type Static,
 	str,
 	union,
+	WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
 import { piXIdePlugin } from "./plugin.ts";
 
@@ -69,3 +70,51 @@ export const IdeControl = piXIdePlugin.remote("control", {
 		unbind: method(obj({}), nul()),
 	},
 });
+
+/** File and line metadata for one project preview. The selection body is not part of it. */
+const ProjectPreview = obj({
+	path: str(),
+	startLine: int({ min: 1 }),
+	endLine: int({ min: 1 }),
+});
+
+/**
+ * The IDE control of one project start composer, on the server.
+ * `mount` keeps two drafts apart. It is not a session and it is not authority.
+ * The preview is metadata only. Nothing here is written to disk.
+ */
+export const ProjectIdeControl = piXIdePlugin.remote(
+	"project-control",
+	{
+		version: 1,
+		params: { workspace: WorkspaceId, mount: str({ min: 1, max: 200 }) },
+		hostAddress: () => Server(),
+		admission: obj({}),
+		state: {
+			status: IdeConnectionStatus,
+			folder: union([str(), nul()]),
+			unavailable: union([str(), nul()]),
+			preview: union([ProjectPreview, nul()]),
+		},
+		methods: {
+			/** Lists IDEs for the project's own default folder. No token is included. */
+			list: method(
+				obj({}),
+				arr(
+					obj({
+						id: str(),
+						name: str(),
+						workspaces: arr(str()),
+						pid: union([int(), nul()]),
+						connected: bool(),
+					}),
+				),
+			),
+			/** Connects one listed IDE. The page sends an id, never a path, host, or token. */
+			connect: method(obj({ ide: str() }), nul()),
+			/** Drops this draft's IDE socket. */
+			unbind: method(obj({}), nul()),
+		},
+	},
+	{ linger: false },
+);
