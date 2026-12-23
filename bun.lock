@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "pi-x-ide",
+      "name": "@pi-x-ide/workspace",
       "dependencies": {
         "effect": "^3.22.0",
         "ws": "^8.21.0",

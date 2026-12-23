@@ -1,0 +1,17 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "dist/publish-src/src",
+    "outDir": "dist/npm/dist/src",
+    "sourceMap": false,
+    "declaration": false,
+    "declarationMap": false,
+    "removeComments": true
+  },
+  "include": [
+    "dist/publish-src/src/pi/**/*.ts",
+    "dist/publish-src/src/core/**/*.ts",
+    "dist/publish-src/src/shared/**/*.ts"
+  ],
+  "exclude": ["node_modules"]
+}

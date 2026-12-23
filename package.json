@@ -1,25 +1,8 @@
 {
-  "name": "pi-x-ide",
+  "name": "@pi-x-ide/workspace",
+  "private": true,
   "version": "1.21.0",
   "description": "Pi extension package for IDE selection context integration.",
-  "files": [
-    "dist/src",
-    "schemas",
-    "docs/tutorials",
-    "docs/how-to",
-    "docs/reference",
-    "docs/explanation",
-    "docs/zh-CN",
-    "docs/specs/ide-protocol.md",
-    "config.example.json",
-    "CONTRIBUTING.md",
-    "CONTRIBUTING.zh-CN.md",
-    "CHANGELOG.md",
-    "RELEASE.md"
-  ],
-  "scripts": {
-    "prepack": "rm -rf dist && bunx tsc -p tsconfig.publish.json && node packages/pi/scripts/build-pi-entry.mjs --entry packages/pi/src/index.ts --out dist/src/pi"
-  },
   "keywords": [
     "pi-package",
     "pi",
@@ -51,7 +34,6 @@
     "node": ">=26"
   },
   "type": "module",
-  "main": "./dist/src/pi/index.js",
   "dependencies": {
     "effect": "^3.22.0",
     "ws": "^8.21.0"
@@ -74,11 +56,5 @@
   },
   "trustedDependencies": [
     "esbuild"
-  ],
-  "pi": {
-    "image": "https://fastly.jsdelivr.net/gh/balaenis/pi-x-ide@main/assets/icons/pi-x-ide.png",
-    "extensions": [
-      "./dist/src/pi/index.js"
-    ]
-  }
+  ]
 }
