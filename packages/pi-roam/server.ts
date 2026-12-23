@@ -73,8 +73,8 @@ export default defineFacet((host) => {
 	const directories = new DirectoryConnections();
 	contribute(host, piXIdePlugin.id("directories"), (self) => {
 		self.open(
-			async () => directories,
-			async (pool) => pool.close(),
+			() => Promise.resolve(directories),
+			(pool) => pool.close(),
 		);
 	});
 	serveProjectControl(host, directories);
@@ -92,8 +92,8 @@ export default defineFacet((host) => {
 			};
 			const view = directories.view(notify);
 			self.open(
-				async () => view,
-				async (value) => value.release(),
+				() => Promise.resolve(view),
+				(value) => value.release(),
 			);
 			const authorize = async (ctx: Ctx<PiRoamPrincipal>) => {
 				try {

@@ -13,7 +13,6 @@
 		"@earendil-works/pi-roam": "^1.11.0"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "2.3.5",
 		"@earendil-works/elanor-react": "0.3.0",
 		"@earendil-works/pi-roam": "1.11.0",
 		"@testing-library/dom": "10.4.2",
@@ -28,9 +27,9 @@
 	},
 	"scripts": {
 		"build:client": "node ../../scripts/build-roam-client.mjs",
-		"format": "biome check --write .",
+		"format": "oxfmt --write .",
 		"precheck": "node ../../scripts/build-roam-client.mjs",
-		"check": "tsc -p . && biome check --error-on-warnings . && pi-roam plugin check .",
+		"check": "tsc -p . && oxlint . && oxfmt --check . && pi-roam plugin check .",
 		"pretest": "node ../../scripts/build-roam-client.mjs",
 		"test": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 \"test/*.test.ts\"",
 		"pretest:page": "node ../../scripts/build-roam-client.mjs",

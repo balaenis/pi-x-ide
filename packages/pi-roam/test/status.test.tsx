@@ -36,7 +36,11 @@ const english: Record<string, string> = {
 const text = (key: string, params?: Record<string, unknown>) => {
 	const template = english[key] ?? key;
 	if (params === undefined) return template;
-	return template.replace(/\{(\w+)\}/g, (token, name: string) => String(params[name] ?? token));
+	return template.replace(/\{(\w+)\}/g, (token, name: string) => {
+		const value = params[name];
+		if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") return String(value);
+		return token;
+	});
 };
 
 const ides: PickerIde[] = [
@@ -80,7 +84,7 @@ let page: PageStandIns | undefined;
 
 afterEach(() => page?.close(context));
 
-it("shows the line count, opens the list, and does not show the selection body", async () => {
+void it("shows the line count, opens the list, and does not show the selection body", async () => {
 	page = await open();
 	reset();
 	page.render(<Host />);
@@ -102,7 +106,7 @@ it("shows the line count, opens the list, and does not show the selection body",
 	assert.equal(document.body.textContent?.includes(secret), false);
 });
 
-it("switches to another IDE and restores focus", async () => {
+void it("switches to another IDE and restores focus", async () => {
 	page = await open();
 	reset();
 	page.render(
@@ -114,9 +118,10 @@ it("switches to another IDE and restores focus", async () => {
 			endLine={10}
 			scope={{ kind: "session", key: "conversation-1", conversation: "conversation-1" }}
 			text={text}
-			load={async () => ides}
-			choose={async (ide) => {
+			load={() => Promise.resolve(ides)}
+			choose={(ide) => {
 				model.choices.push(ide);
+				return Promise.resolve();
 			}}
 		/>,
 	);
@@ -129,7 +134,7 @@ it("switches to another IDE and restores focus", async () => {
 	assert.equal(document.activeElement, trigger);
 });
 
-it("names an open file without a line range when nothing is selected", async () => {
+void it("names an open file without a line range when nothing is selected", async () => {
 	page = await open();
 	reset();
 	page.render(
@@ -141,8 +146,8 @@ it("names an open file without a line range when nothing is selected", async () 
 			endLine={1}
 			scope={{ kind: "session", key: "conversation-1", conversation: "conversation-1" }}
 			text={text}
-			load={async () => ides}
-			choose={async () => undefined}
+			load={() => Promise.resolve(ides)}
+			choose={() => Promise.resolve(undefined)}
 		/>,
 	);
 	const trigger = await page.screen.findByRole("button", { name: /AGENTS\.md/ });
@@ -153,7 +158,7 @@ it("names an open file without a line range when nothing is selected", async () 
 	assert.equal(trigger.getAttribute("data-selected"), "false");
 });
 
-it("disconnects the connected row and closes on Escape", async () => {
+void it("disconnects the connected row and closes on Escape", async () => {
 	page = await open();
 	reset();
 	const choices: Array<{ ide: string; disconnect: boolean }> = [];
@@ -163,9 +168,10 @@ it("disconnects the connected row and closes on Escape", async () => {
 			lines={0}
 			scope={{ kind: "session", key: "conversation-1", conversation: "conversation-1" }}
 			text={text}
-			load={async () => ides}
-			choose={async (ide, disconnect) => {
+			load={() => Promise.resolve(ides)}
+			choose={(ide, disconnect) => {
 				choices.push({ ide, disconnect });
+				return Promise.resolve();
 			}}
 		/>,
 	);
@@ -178,7 +184,7 @@ it("disconnects the connected row and closes on Escape", async () => {
 	assert.deepEqual(choices, [{ ide: "vscode:1", disconnect: true }]);
 });
 
-it("shows an empty list, a missing session, and a retry", async () => {
+void it("shows an empty list, a missing session, and a retry", async () => {
 	page = await open();
 	reset();
 	page.render(
@@ -187,15 +193,15 @@ it("shows an empty list, a missing session, and a retry", async () => {
 			lines={0}
 			scope={{ kind: "unavailable", key: "none", reason: "This place is not a project." }}
 			text={text}
-			load={async () => ides}
-			choose={async () => undefined}
+			load={() => Promise.resolve(ides)}
+			choose={() => Promise.resolve(undefined)}
 		/>,
 	);
 	await page.user.click(await page.screen.findByRole("button", { name: /No IDE is connected/ }));
 	assert.ok(await page.screen.findByText("This place is not a project."));
 });
 
-it("shows a list error and retries to an empty list", async () => {
+void it("shows a list error and retries to an empty list", async () => {
 	page = await open();
 	reset();
 	let attempts = 0;
@@ -205,12 +211,12 @@ it("shows a list error and retries to an empty list", async () => {
 			lines={0}
 			scope={{ kind: "session", key: "conversation-1", conversation: "conversation-1" }}
 			text={text}
-			load={async () => {
+			load={() => {
 				attempts += 1;
-				if (attempts === 1) throw new Error("offline");
-				return [];
+				if (attempts === 1) return Promise.reject(new Error("offline"));
+				return Promise.resolve([]);
 			}}
-			choose={async () => undefined}
+			choose={() => Promise.resolve(undefined)}
 		/>,
 	);
 	await page.user.click(await page.screen.findByRole("button", { name: /No IDE is connected/ }));
@@ -224,7 +230,7 @@ function Host() {
 	const [, redraw] = useState(0);
 	model.tick = () => redraw((value) => value + 1);
 	return (
-		<Composer draft="status" where={{ workspace: pi }} send={async () => undefined}>
+		<Composer draft="status" where={{ workspace: pi }} send={() => Promise.resolve(undefined)}>
 			{null}
 		</Composer>
 	);
@@ -240,9 +246,10 @@ function Field() {
 			endLine={12}
 			scope={{ kind: "session", key: model.conversation ?? "pending", conversation: model.conversation ?? "" }}
 			text={text}
-			load={async () => (model.failList ? Promise.reject(new Error("offline")) : ides)}
-			choose={async (ide) => {
+			load={() => (model.failList ? Promise.reject(new Error("offline")) : Promise.resolve(ides))}
+			choose={(ide) => {
 				model.choices.push(ide);
+				return Promise.resolve();
 			}}
 		/>
 	);

@@ -173,9 +173,7 @@ export function IdeStatusControl(props: IdeStatusProps) {
 												<span>{option.label}</span>
 												<span className={styles.detail}>{option.detail}</span>
 											</span>
-											{option.active && (
-												<span className={styles.connected}>{props.text("pickerConnected")}</span>
-											)}
+											{option.active && <span className={styles.connected}>{props.text("pickerConnected")}</span>}
 										</span>
 									</Button>
 								))

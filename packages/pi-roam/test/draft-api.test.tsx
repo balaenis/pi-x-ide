@@ -26,7 +26,7 @@ let page: PageStandIns | undefined;
 
 afterEach(() => page?.close(context));
 
-it("inserts text into the current draft and includes it in a successful send", async () => {
+void it("inserts text into the current draft and includes it in a successful send", async () => {
 	const submitted: string[] = [];
 	page = await pageStandIns(
 		{
@@ -42,8 +42,9 @@ it("inserts text into the current draft and includes it in a successful send", a
 		<Composer
 			draft="probe"
 			where={{ workspace: pi }}
-			send={async (parts) => {
+			send={(parts) => {
 				submitted.push(parts.filter((part): part is string => typeof part === "string").join(""));
+				return Promise.resolve();
 			}}
 		/>,
 	);

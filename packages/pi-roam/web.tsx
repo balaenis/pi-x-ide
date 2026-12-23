@@ -57,9 +57,8 @@ function IdeStatusPart({ where }: ComposerButtonProps) {
 	return (
 		<IdeStatusControl
 			connected={
-				(inSession
-					? sameConversation && sessionData?.status === "connected"
-					: projectData?.status === "connected") === true
+				(inSession ? sameConversation && sessionData?.status === "connected" : projectData?.status === "connected") ===
+				true
 			}
 			lines={lines}
 			path={shown === null || shown === undefined ? undefined : shown.path}
@@ -95,9 +94,7 @@ function IdeStatusPart({ where }: ComposerButtonProps) {
 				}
 				if (scope.kind !== "project" || projectHold.kind !== "ready") throw new Error(t("errorChoice"));
 				const held = projectHold.held.plain;
-				const result = await action.overlap((ctx) =>
-					disconnect ? held.unbind({}, ctx) : held.connect({ ide }, ctx),
-				);
+				const result = await action.overlap((ctx) => (disconnect ? held.unbind({}, ctx) : held.connect({ ide }, ctx)));
 				if (result.kind === "failed") throw new Error(result.error);
 				if (result.kind !== "done") throw new Error(t("errorChoice"));
 			}}
@@ -135,6 +132,7 @@ function fill(template: string, params: Record<string, unknown> | undefined): st
 	if (params === undefined) return template;
 	return template.replace(/\{(\w+)\}/g, (token, name: string) => {
 		const value = params[name];
-		return value === undefined ? token : String(value);
+		if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") return String(value);
+		return token;
 	});
 }

@@ -27,7 +27,7 @@ function event(generation: number, folder = place.folder, person = place.person,
 	return { ...place, person, folder, generation, selection: captured };
 }
 
-it("delivers at_mentioned only to the bound conversation", () => {
+void it("delivers at_mentioned only to the bound conversation", () => {
 	const bindings = new ConversationBindings();
 	const generation = bindings.bind(target("A"));
 	assert.equal(bindings.deliver(event(generation)), "delivered");
@@ -36,7 +36,7 @@ it("delivers at_mentioned only to the bound conversation", () => {
 	assert.equal(bindings.pendingFor(place, { session: "session", conversation: "B" }), undefined);
 });
 
-it("clears the pending snapshot when the folder changes", () => {
+void it("clears the pending snapshot when the folder changes", () => {
 	const bindings = new ConversationBindings();
 	const generation = bindings.bind(target("A"));
 	assert.equal(bindings.deliver(event(generation)), "delivered");
@@ -45,7 +45,7 @@ it("clears the pending snapshot when the folder changes", () => {
 	assert.equal(bindings.deliver(event(generation)), "choose");
 });
 
-it("hides the pending snapshot from a second person", () => {
+void it("hides the pending snapshot from a second person", () => {
 	const bindings = new ConversationBindings();
 	const generation = bindings.bind(target("A"));
 	assert.equal(bindings.deliver(event(generation)), "delivered");
@@ -55,7 +55,7 @@ it("hides the pending snapshot from a second person", () => {
 	assert.deepEqual(bindings.pendingFor(place, { session: "session", conversation: "A" }), selection);
 });
 
-it("clears state on disconnect and releases listeners when the last binding closes", () => {
+void it("clears state on disconnect and releases listeners when the last binding closes", () => {
 	const bindings = new ConversationBindings();
 	const generation = bindings.bind(target("A"));
 	let calls = 0;
@@ -75,7 +75,7 @@ it("clears state on disconnect and releases listeners when the last binding clos
 	assert.equal(again.pendingFor(place, { session: "session", conversation: "A" }), undefined);
 });
 
-it("rejects a stale event after rebinding", () => {
+void it("rejects a stale event after rebinding", () => {
 	const bindings = new ConversationBindings();
 	const first = bindings.bind(target("A"));
 	const second = bindings.bind(target("B"));
@@ -86,7 +86,7 @@ it("rejects a stale event after rebinding", () => {
 	assert.deepEqual(bindings.pendingFor(place, { session: "session", conversation: "B" }), other);
 });
 
-it("drops a snapshot when the same conversation is bound for someone else", () => {
+void it("drops a snapshot when the same conversation is bound for someone else", () => {
 	const bindings = new ConversationBindings();
 	const first = bindings.bind(target("A"));
 	assert.equal(bindings.deliver(event(first)), "delivered");
@@ -102,7 +102,7 @@ it("drops a snapshot when the same conversation is bound for someone else", () =
 	assert.equal(bindings.pendingFor(place, { session: "session", conversation: "A" }), undefined);
 });
 
-it("drops a snapshot when only the machine or the folder changes", () => {
+void it("drops a snapshot when only the machine or the folder changes", () => {
 	for (const changed of [
 		{ machine: "other-machine", folder: place.folder },
 		{ machine: place.machine, folder: "F:/other" },
@@ -118,7 +118,7 @@ it("drops a snapshot when only the machine or the folder changes", () => {
 	}
 });
 
-it("clears the pending snapshot before listeners see a rebind", () => {
+void it("clears the pending snapshot before listeners see a rebind", () => {
 	const bindings = new ConversationBindings();
 	const first = bindings.bind(target("A"));
 	assert.equal(bindings.deliver(event(first)), "delivered");
@@ -130,7 +130,7 @@ it("clears the pending snapshot before listeners see a rebind", () => {
 	assert.equal(seen, undefined);
 });
 
-it("asks for a new choice instead of using the most recent conversation", () => {
+void it("asks for a new choice instead of using the most recent conversation", () => {
 	const bindings = new ConversationBindings();
 	bindings.requireChoice();
 	assert.equal(bindings.deliver(event(1)), "choose");

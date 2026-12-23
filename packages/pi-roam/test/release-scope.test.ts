@@ -9,7 +9,7 @@ import { promisify } from "node:util";
 
 const execFileAsync = promisify(execFile);
 
-it("reports that local release planning is unavailable", async () => {
+void it("reports that local release planning is unavailable", async () => {
 	const script = fileURLToPath(new URL("../../../scripts/check-release-scope.mjs", import.meta.url));
 	await assert.rejects(
 		execFileAsync(process.execPath, [script], { windowsHide: true }),

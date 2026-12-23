@@ -75,14 +75,14 @@ export function serveProjectControl(host: FacetHost<PiRoamPrincipal>, directorie
 		ProjectIdeControl,
 		({ workspace }, _principal, _admitted, self) => {
 			const stored = self.document(ProjectState);
-			const write: Write = (ctx, update) => stored.change((draft) => update(draft as Draft), ctx);
+			const write: Write = (ctx, update) => stored.change((draft) => update(draft), ctx);
 			const notify = () => {
 				void write(BACKGROUND_CONTEXT, (draft) => publish(view.client, draft)).catch(() => undefined);
 			};
 			const view = directories.view(notify);
 			self.open(
-				async () => view,
-				async (value) => value.release(),
+				() => Promise.resolve(view),
+				(value) => value.release(),
 			);
 			self.onLive(async (ctx) => {
 				while (!ctx.abortSignal?.aborted) {
@@ -178,14 +178,8 @@ async function waitForNext(ctx: Ctx<PiRoamPrincipal>, workspace: WorkspaceId, re
 		}
 		const waits = [
 			until(heldWorkspace.info, (value) => value !== infoNow, child.context),
-			until(
-				machineSource,
-				(value) => value !== undefined && deviceAccess(value, machine) !== accessNow,
-				child.context,
-			),
-			...(defaultsSource === undefined
-				? []
-				: [until(defaultsSource, (value) => value !== defaultsNow, child.context)]),
+			until(machineSource, (value) => value !== undefined && deviceAccess(value, machine) !== accessNow, child.context),
+			...(defaultsSource === undefined ? [] : [until(defaultsSource, (value) => value !== defaultsNow, child.context)]),
 		];
 		await Promise.race(waits);
 	} finally {

@@ -38,10 +38,10 @@ afterEach(async () => {
 	ide = undefined;
 	if (lockDir !== undefined) await rm(lockDir, { recursive: true, force: true });
 	lockDir = undefined;
-	server?.close(context);
+	await server?.close(context);
 });
 
-it("offers one authorized selection to the bound conversation and nobody else", async () => {
+void it("offers one authorized selection to the bound conversation and nobody else", async () => {
 	const maker = await owner(server, context);
 	const ben = await person(server, { name: "Ben" }, context);
 	const session = await makeSession(maker, false);
@@ -68,7 +68,7 @@ it("offers one authorized selection to the bound conversation and nobody else", 
 	});
 });
 
-it("connects an open session to its only IDE without bind, and stays down after unbind", async () => {
+void it("connects an open session to its only IDE without bind, and stays down after unbind", async () => {
 	const maker = await owner(server, context);
 	const session = await makeSession(maker, false);
 	const { main, folder } = await readMain(maker, session);
@@ -88,7 +88,7 @@ it("connects an open session to its only IDE without bind, and stays down after 
 	});
 });
 
-it("binds a shared session for a member who can use this device, then drops the snapshot when the place moves", async () => {
+void it("binds a shared session for a member who can use this device, then drops the snapshot when the place moves", async () => {
 	const maker = await owner(server, context);
 	const session = await makeSession(maker, true);
 	const info = await readInfo(maker, session);
@@ -119,7 +119,7 @@ it("binds a shared session for a member who can use this device, then drops the 
 	});
 });
 
-it("gives the bound selection only to that session's worker, without text on a later check", async () => {
+void it("gives the bound selection only to that session's worker, without text on a later check", async () => {
 	const maker = await owner(server, context);
 	const session = await makeSession(maker, false);
 	const other = await makeSession(maker, false);
@@ -237,7 +237,7 @@ it("gives the bound selection only to that session's worker, without text on a l
 	);
 });
 
-it("only returns the author’s own selection in private and shared sessions", async () => {
+void it("only returns the author’s own selection in private and shared sessions", async () => {
 	const maker = await owner(server, context);
 	const ben = await person(server, { name: "Ben" }, context);
 	const session = await makeSession(maker, false);
@@ -273,9 +273,7 @@ it("only returns the author’s own selection in private and shared sessions", a
 		assert.ok(snapshot.block.includes("const value = 1;"));
 		await grant(maker, shared, ben.person, "editor");
 		assert.deepEqual(
-			await askWorker(shared, (snap, ctx) =>
-				snap.capture({ conversation: sharedMain.main, person: ben.person }, ctx),
-			),
+			await askWorker(shared, (snap, ctx) => snap.capture({ conversation: sharedMain.main, person: ben.person }, ctx)),
 			{ kind: "absent" },
 		);
 		assert.deepEqual(
@@ -497,10 +495,7 @@ function askWorker(
 				input: { conversation: string; person: string },
 				ctx: object,
 			): Promise<{ kind: string; generation?: number; block?: string }>;
-			held(
-				input: { conversation: string; person: string; generation: number },
-				ctx: object,
-			): Promise<{ kind: string }>;
+			held(input: { conversation: string; person: string; generation: number }, ctx: object): Promise<{ kind: string }>;
 		},
 		ctx: object,
 	) => Promise<{ kind: string; generation?: number; block?: string }>,

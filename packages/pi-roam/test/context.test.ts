@@ -36,7 +36,8 @@ function texts(message: SeenMessage | undefined): string[] {
 	const content = message?.content;
 	if (typeof content === "string") return [content];
 	if (!Array.isArray(content)) return [];
-	return content.flatMap((part) =>
+	const parts: readonly unknown[] = content;
+	return parts.flatMap((part) =>
 		part !== null && typeof part === "object" && "text" in part && typeof part.text === "string" ? [part.text] : [],
 	);
 }
@@ -67,10 +68,10 @@ async function capture(options: {
 	const registry = createRegistry();
 	let captures = 0;
 	let holds = 0;
-	let durable: Harness | undefined;
+	const opened: { harness?: Harness } = {};
 	const extension = selectionContextExtension(
 		{
-			capture: async (_conversation, person) => {
+			capture: (_conversation, person) => {
 				const expected = options.inputs[captures]?.author ?? author;
 				if (expected.kind === "person") assert.equal(person, expected.person);
 				const allowed = options.bound === undefined || person === options.bound;
@@ -80,28 +81,28 @@ async function capture(options: {
 						? (options.blocks[captures] ?? null)
 						: laterBlock;
 				captures += 1;
-				return { generation: captures, block };
+				return Promise.resolve({ generation: captures, block });
 			},
-			held: async () => {
+			held: () => {
 				holds += 1;
-				return options.held?.(holds) ?? true;
+				return Promise.resolve(options.held?.(holds) ?? true);
 			},
 		},
 		{
-			submission: (id, ctx) => durable?.submission(id, ctx) ?? Promise.resolve(undefined),
+			submission: (id, ctx) => opened.harness?.submission(id, ctx) ?? Promise.resolve(undefined),
 		},
 	);
 	const count = defineTool({
 		name: "count",
 		description: "Count",
 		parameters: obj({ n: num() }),
-		execute: async () => ({ output: [{ type: "text" as const, text: "1" }] }),
+		execute: () => Promise.resolve({ output: [{ type: "text" as const, text: "1" }] }),
 	});
 	const tools = defineExtension({ name: "count", tools: [count] });
 	registry.install(extension);
 	if (options.withTool === true) registry.install(tools);
 	const harness = await Harness.open(new MemoryStorage(), { models, registry }, context);
-	durable = harness;
+	opened.harness = harness;
 	try {
 		const model = faux.getModel();
 		const root = await harness.root(context, {
@@ -130,7 +131,7 @@ async function capture(options: {
 	}
 }
 
-it("adds one block to the proven human message and leaves the draft unchanged", async () => {
+void it("adds one block to the proven human message and leaves the draft unchanged", async () => {
 	const { seen, captures } = await capture({
 		blocks: [block],
 		inputs: [{ text: "hello" }],
@@ -147,7 +148,7 @@ it("adds one block to the proven human message and leaves the draft unchanged", 
 	assert.equal(captures, 1);
 });
 
-it("freezes an empty selection and does not add a later one", async () => {
+void it("freezes an empty selection and does not add a later one", async () => {
 	const { seen, captures } = await capture({
 		blocks: [null],
 		inputs: [{ text: "hello" }],
@@ -162,7 +163,7 @@ it("freezes an empty selection and does not add a later one", async () => {
 	assert.equal(captures, 1);
 });
 
-it("keeps the frozen block on the tool round and does not read a newer selection", async () => {
+void it("keeps the frozen block on the tool round and does not read a newer selection", async () => {
 	const { seen, captures } = await capture({
 		blocks: [block],
 		inputs: [{ text: "hello" }],
@@ -182,7 +183,7 @@ it("keeps the frozen block on the tool round and does not read a newer selection
 	assert.equal(captures, 1);
 });
 
-it("drops the frozen block when the binding is no longer authorized", async () => {
+void it("drops the frozen block when the binding is no longer authorized", async () => {
 	const { seen, captures } = await capture({
 		blocks: [block],
 		held: () => false,
@@ -198,7 +199,7 @@ it("drops the frozen block when the binding is no longer authorized", async () =
 	assert.equal(captures, 1);
 });
 
-it("keeps an earlier identical prompt free of the later selection", async () => {
+void it("keeps an earlier identical prompt free of the later selection", async () => {
 	const { seen } = await capture({
 		blocks: [null, block],
 		inputs: [{ text: "same words" }, { text: "same words" }],
@@ -213,7 +214,7 @@ it("keeps an earlier identical prompt free of the later selection", async () => 
 	assert.deepEqual(hits, [users[1]]);
 });
 
-it("does not add a block to a plugin input", async () => {
+void it("does not add a block to a plugin input", async () => {
 	const { seen, captures } = await capture({
 		blocks: [block],
 		inputs: [
@@ -229,7 +230,7 @@ it("does not add a block to a plugin input", async () => {
 	assert.equal(captures, 0);
 });
 
-it("does not attach the bound selection to another person's message", async () => {
+void it("does not attach the bound selection to another person's message", async () => {
 	const ben = {
 		kind: "person" as const,
 		person: ids.person("ben"),
@@ -248,7 +249,7 @@ it("does not attach the bound selection to another person's message", async () =
 	assert.equal(marked(seen[1], block).length, 1);
 });
 
-it("repeats one block when the model request is retried", async () => {
+void it("repeats one block when the model request is retried", async () => {
 	const { seen, captures } = await capture({
 		blocks: [block],
 		inputs: [{ text: "hello" }],

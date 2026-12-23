@@ -52,7 +52,7 @@ let page: PageStandIns | undefined;
 
 afterEach(() => page?.close(context));
 
-it("shows the relative path and line range and lets the person dismiss it", async () => {
+void it("shows the relative path and line range and lets the person dismiss it", async () => {
 	page = await open();
 	reset({ selection, autoAttach: false });
 	page.render(<Field />);
@@ -61,7 +61,7 @@ it("shows the relative path and line range and lets the person dismiss it", asyn
 	assert.equal(page.screen.queryByText("src/app.ts#L10-L12"), null);
 });
 
-it("shows no chip when only a file is open and no line is selected", async () => {
+void it("shows no chip when only a file is open and no line is selected", async () => {
 	page = await open();
 	reset({
 		selection: { path: "AGENTS.md", text: "", startLine: 1, endLine: 1, hasSelection: false },
@@ -73,7 +73,7 @@ it("shows no chip when only a file is open and no line is selected", async () =>
 	assert.equal(page.screen.queryByRole("button", { name: "Dismiss selection" }), null);
 });
 
-it("attaches the captured text once when the person asks", async () => {
+void it("attaches the captured text once when the person asks", async () => {
 	page = await open();
 	reset({ selection, autoAttach: false });
 	page.render(<Field />);
@@ -84,7 +84,7 @@ it("attaches the captured text once when the person asks", async () => {
 	assert.deepEqual(model.submitted, [selection.text]);
 });
 
-it("auto-attaches only when that option is on", async () => {
+void it("auto-attaches only when that option is on", async () => {
 	page = await open();
 	reset({ selection, autoAttach: true });
 	page.render(<Field />);
@@ -92,7 +92,7 @@ it("auto-attaches only when that option is on", async () => {
 	assert.match(page.screen.getByRole("textbox").textContent ?? "", /const value = 1;/);
 });
 
-it("keeps a failed draft and does not resurrect a dismissed chip", async () => {
+void it("keeps a failed draft and does not resurrect a dismissed chip", async () => {
 	page = await open();
 	reset({ selection, autoAttach: false, fail: true });
 	page.render(<Field />);
@@ -114,9 +114,10 @@ function Field() {
 		<Composer
 			draft="selection"
 			where={{ workspace: pi }}
-			send={async (parts) => {
-				if (model.fail) throw new Error("send failed");
+			send={(parts) => {
+				if (model.fail) return Promise.reject(new Error("send failed"));
 				model.submitted.push(parts.filter((part): part is string => typeof part === "string").join(""));
+				return Promise.resolve();
 			}}
 		/>
 	);

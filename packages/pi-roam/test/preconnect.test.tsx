@@ -3,7 +3,14 @@
 
 import assert from "node:assert/strict";
 import { afterEach, it } from "node:test";
-import { allow, constant, BACKGROUND_CONTEXT as context, type SessionId } from "@earendil-works/pi-roam/v1";
+import {
+	allow,
+	constant,
+	BACKGROUND_CONTEXT as context,
+	type FacetHost,
+	type PiRoamPrincipal,
+	type SessionId,
+} from "@earendil-works/pi-roam/v1";
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { ids } from "@earendil-works/pi-roam/v1/testing";
 import { type PageStandIns, pageStandIns } from "@earendil-works/pi-roam/v1/testing/page";
@@ -28,7 +35,7 @@ const showPreview = new Map<string, () => void>();
 type Listed = { id: string; name: string; workspaces: string[]; pid: number | null; connected: boolean };
 
 const served = {
-	serve(host: { serve: (...args: readonly unknown[]) => void }) {
+	serve(host: FacetHost<PiRoamPrincipal>) {
 		host.serve(
 			ProjectIdeControl,
 			({ workspace, mount }, _principal, _admitted, self) => {
@@ -51,15 +58,15 @@ const served = {
 					folder: self.derive([folder], ([value]) => value),
 					unavailable: self.derive([unavailable], ([value]) => value),
 					preview: self.derive([preview], ([value]) => value),
-					list: async () => {
+					list: () => {
 						calls.push(`project:${workspace}`);
-						return [row(workspace === beta ? "Project B" : "Project A", "F:\\lab")];
+						return Promise.resolve([row(workspace === beta ? "Project B" : "Project A", "F:\\lab")]);
 					},
-					connect: async () => {
+					connect: () => {
 						calls.push(`connect:${workspace}`);
-						return null;
+						return Promise.resolve(null);
 					},
-					unbind: async () => null,
+					unbind: () => Promise.resolve(null),
 				};
 			},
 			admit,
@@ -69,7 +76,7 @@ const served = {
 
 const sessionServed = {
 	session,
-	serve(host: { serve: (...args: readonly unknown[]) => void }) {
+	serve(host: FacetHost<PiRoamPrincipal>) {
 		host.serve(
 			IdeControl,
 			(_params, _principal, _admitted, self) => {
@@ -90,16 +97,16 @@ const sessionServed = {
 					autoAttach: self.derive([autoAttach], ([value]) => value),
 					conversation: self.derive([bound], ([value]) => value),
 					selection: self.derive([selection], ([value]) => value),
-					bind: async () => null,
-					connect: async () => {
+					bind: () => Promise.resolve(null),
+					connect: () => {
 						calls.push("session-connect");
-						return null;
+						return Promise.resolve(null);
 					},
-					list: async () => {
+					list: () => {
 						calls.push("session-list");
-						return [row("Session IDE", "F:\\session")];
+						return Promise.resolve([row("Session IDE", "F:\\session")]);
 					},
-					unbind: async () => null,
+					unbind: () => Promise.resolve(null),
 				};
 			},
 			admit,
@@ -114,8 +121,8 @@ const admit = {
 let page: PageStandIns | undefined;
 let submitted = 0;
 
-afterEach(() => {
-	page?.close(context);
+afterEach(async () => {
+	await page?.close(context);
 	page = undefined;
 	calls.length = 0;
 	mounts.length = 0;
@@ -123,7 +130,7 @@ afterEach(() => {
 	submitted = 0;
 });
 
-it("lists IDEs for the project workspace and leaves the draft untouched", async () => {
+void it("lists IDEs for the project workspace and leaves the draft untouched", async () => {
 	page = await open();
 	page.render(<Start workspace={alpha} />);
 	const before = (await page.screen.findByRole("textbox")).textContent;
@@ -137,7 +144,7 @@ it("lists IDEs for the project workspace and leaves the draft untouched", async 
 	assert.deepEqual(calls, [`project:${alpha}`]);
 });
 
-it("drops a pending project list when the scope changes and does not keep it for a session", async () => {
+void it("drops a pending project list when the scope changes and does not keep it for a session", async () => {
 	page = await open();
 	late.key = "project:a";
 	late.folder = "F:\\lab";
@@ -162,7 +169,7 @@ it("drops a pending project list when the scope changes and does not keep it for
 	assert.equal(submitted, 0);
 });
 
-it("keeps the project control when the first send fails", async () => {
+void it("keeps the project control when the first send fails", async () => {
 	page = await open();
 	page.render(<Start workspace={alpha} failSend />);
 	const box = await page.screen.findByRole("textbox");
@@ -175,7 +182,7 @@ it("keeps the project control when the first send fails", async () => {
 	assert.equal(page.screen.getByRole("textbox").textContent?.includes("hello"), true);
 });
 
-it("gives two pages of one project different mounts, and a redraw keeps its mount", async () => {
+void it("gives two pages of one project different mounts, and a redraw keeps its mount", async () => {
 	const first = await open();
 	const second = await open();
 	try {
@@ -202,8 +209,8 @@ it("gives two pages of one project different mounts, and a redraw keeps its moun
 			false,
 		);
 	} finally {
-		first.close(context);
-		second.close(context);
+		await first.close(context);
+		await second.close(context);
 	}
 });
 
@@ -237,7 +244,7 @@ function LateList() {
 				}
 				return [row("Project B", "F:\\other")];
 			}}
-			choose={async () => undefined}
+			choose={() => Promise.resolve(undefined)}
 		/>
 	);
 }
@@ -261,7 +268,11 @@ function text(key: string, params?: Record<string, unknown>): string {
 	};
 	const template = templates[key] ?? key;
 	if (params === undefined) return template;
-	return template.replace(/\{(\w+)\}/g, (token, name: string) => String(params[name] ?? token));
+	return template.replace(/\{(\w+)\}/g, (token, name: string) => {
+		const value = params[name];
+		if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") return String(value);
+		return token;
+	});
 }
 
 function Keep(props: { workspace: typeof alpha }) {
@@ -289,9 +300,10 @@ function Start(props: {
 				workspace: props.workspace,
 				...(props.session === undefined ? {} : { session: props.session, conversation: props.conversation }),
 			}}
-			send={async () => {
-				if (props.failSend) throw new Error("the session was not created");
+			send={() => {
+				if (props.failSend) return Promise.reject(new Error("the session was not created"));
 				submitted += 1;
+				return Promise.resolve();
 			}}
 		>
 			{null}

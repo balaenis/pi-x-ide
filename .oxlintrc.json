@@ -12,7 +12,6 @@
   },
   "ignorePatterns": [
     "dist/",
-    "packages/pi-roam/",
     "ide-plugins/nvim/bin/",
     "ide-plugins/vscode/out/",
     "ide-plugins/vscode/dist/",

@@ -36,7 +36,7 @@ afterEach(async () => {
 	client = undefined;
 });
 
-it("has no selection before connect, then receives and clears one", async () => {
+void it("has no selection before connect, then receives and clears one", async () => {
 	lockDir = await mkdtemp(join(tmpdir(), "pi-x-ide-locks-"));
 	server = new IdeWebSocketServer(token, { name: "Test IDE", ide: "vscode" }, () => snapshot);
 	const port = await server.start();
@@ -76,7 +76,7 @@ it("has no selection before connect, then receives and clears one", async () => 
 	assert.equal(client.block, undefined);
 });
 
-it("reports a choice without opening either socket when automatic discovery finds two IDEs", async () => {
+void it("reports a choice without opening either socket when automatic discovery finds two IDEs", async () => {
 	lockDir = await mkdtemp(join(tmpdir(), "pi-x-ide-locks-"));
 	server = new IdeWebSocketServer(token, { name: "First", ide: "vscode" });
 	extra = new IdeWebSocketServer(token, { name: "Second", ide: "zed" });
@@ -99,7 +99,7 @@ it("reports a choice without opening either socket when automatic discovery find
 	}
 });
 
-it("does not connect to an unrelated workspace, two equal matches, or a remote host", async () => {
+void it("does not connect to an unrelated workspace, two equal matches, or a remote host", async () => {
 	lockDir = await mkdtemp(join(tmpdir(), "pi-x-ide-locks-"));
 	server = new IdeWebSocketServer(token, { name: "Other", ide: "vscode" });
 	const port = await server.start();
@@ -135,7 +135,7 @@ it("does not connect to an unrelated workspace, two equal matches, or a remote h
 	assert.equal(client.selection, undefined);
 });
 
-it("clears the snapshot when the IDE socket closes", async () => {
+void it("clears the snapshot when the IDE socket closes", async () => {
 	lockDir = await mkdtemp(join(tmpdir(), "pi-x-ide-locks-"));
 	server = new IdeWebSocketServer(token, { name: "Test IDE", ide: "vscode" }, () => snapshot);
 	const port = await server.start();
@@ -152,7 +152,7 @@ it("clears the snapshot when the IDE socket closes", async () => {
 	assert.equal(client.block, undefined);
 });
 
-it("keeps the notification text and ignores a late event from the previous socket", async () => {
+void it("keeps the notification text and ignores a late event from the previous socket", async () => {
 	await mkdir(join(cwd, "src"), { recursive: true });
 	await writeFile(join(cwd, "src", "app.ts"), "disk text that must not be read");
 	lockDir = await mkdtemp(join(tmpdir(), "pi-x-ide-locks-"));
@@ -222,7 +222,7 @@ it("keeps the notification text and ignores a late event from the previous socke
 	assert.equal(client.status, "connected");
 });
 
-it("formats the model block with the real IDE source and the CLI text for every selection shape", async () => {
+void it("formats the model block with the real IDE source and the CLI text for every selection shape", async () => {
 	let current: EditorSelectionSnapshot = snapshot;
 	lockDir = await mkdtemp(join(tmpdir(), "pi-x-ide-locks-"));
 	server = new IdeWebSocketServer(token, { name: "Test IDE", ide: "vscode" }, () => current);
@@ -293,7 +293,7 @@ it("formats the model block with the real IDE source and the CLI text for every 
 	);
 });
 
-it("lists both matches without the token and connects the chosen id", async () => {
+void it("lists both matches without the token and connects the chosen id", async () => {
 	lockDir = await mkdtemp(join(tmpdir(), "pi-x-ide-locks-"));
 	server = new IdeWebSocketServer(token, { name: "First", ide: "vscode" }, () => snapshot);
 	extra = new IdeWebSocketServer(token, { name: "Second", ide: "zed" }, () => snapshot);

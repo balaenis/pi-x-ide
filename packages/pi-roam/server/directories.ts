@@ -91,8 +91,8 @@ class Directory {
 	constructor(folder: string, next: () => number, remove: () => void, memory: { block(): void; allow(): void }) {
 		this.next = next;
 		this.remove = remove;
-		this.block = memory.block;
-		this.allow = memory.allow;
+		this.block = () => memory.block();
+		this.allow = () => memory.allow();
 		this.client = new RoamIdeClient({ cwd: folder, lockDir: process.env.PI_X_IDE_LOCK_DIR });
 		this.client.onSelection(() => this.publish());
 	}

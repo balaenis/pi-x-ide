@@ -15,16 +15,20 @@ const english: Record<string, string> = {
 const text = (key: string, params?: Record<string, unknown>) => {
 	const template = english[key] ?? key;
 	if (params === undefined) return template;
-	return template.replace(/\{(\w+)\}/g, (token, name: string) => String(params[name] ?? token));
+	return template.replace(/\{(\w+)\}/g, (token, name: string) => {
+		const value = params[name];
+		if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") return String(value);
+		return token;
+	});
 };
 
-describe("IDE status label", () => {
-	it("keeps a dimmed icon when nothing is connected", () => {
+void describe("IDE status label", () => {
+	void it("keeps a dimmed icon when nothing is connected", () => {
 		assert.equal(statusButtonText({ connected: false, lines: 4 }), "");
 		assert.equal(statusDetail({ connected: false, lines: 4, path: "src/app.ts" }, text), "No IDE is connected");
 	});
 
-	it("shows the line count and hides the selection body", () => {
+	void it("shows the line count and hides the selection body", () => {
 		assert.equal(statusButtonText({ connected: true, lines: 0 }), "");
 		assert.equal(statusButtonText({ connected: true, lines: 1 }), "");
 		assert.equal(statusButtonText({ connected: true, lines: 3 }), "3");
@@ -40,7 +44,7 @@ describe("IDE status label", () => {
 		);
 	});
 
-	it("shows only the open file when no line is selected", () => {
+	void it("shows only the open file when no line is selected", () => {
 		assert.equal(statusButtonText({ connected: true, lines: 0 }), "");
 		assert.equal(
 			statusDetail({ connected: true, lines: 0, path: "AGENTS.md", startLine: 1, endLine: 1 }, text),
@@ -49,8 +53,8 @@ describe("IDE status label", () => {
 	});
 });
 
-describe("IDE picker rows", () => {
-	it("shows the last two workspace segments and marks only the live connection", () => {
+void describe("IDE picker rows", () => {
+	void it("shows the last two workspace segments and marks only the live connection", () => {
 		const rows = pickerRows(
 			[
 				{

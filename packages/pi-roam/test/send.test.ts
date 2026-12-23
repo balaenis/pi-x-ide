@@ -36,7 +36,7 @@ import { makeProject, projectFolder } from "./project.ts";
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const token = "send-test-token";
 
-it("puts the selection from the first request on that request only", async () => {
+void it("puts the selection from the first request on that request only", async () => {
 	const server = await testServer({ plugins: [ROOT, TEST_MODEL_PROVIDER] }, context);
 	let harness: TestHarness | undefined;
 	let started: StartedIde | undefined;
@@ -124,11 +124,11 @@ it("puts the selection from the first request on that request only", async () =>
 	} finally {
 		await started?.stop();
 		await harness?.close(context);
-		server.close(context);
+		await server.close(context);
 	}
 });
 
-it("uses the released project IDE for a new shared session in that folder without binding", async () => {
+void it("uses the released project IDE for a new shared session in that folder without binding", async () => {
 	const server = await testServer({ plugins: [ROOT, TEST_MODEL_PROVIDER] }, context);
 	const harnesses: TestHarness[] = [];
 	let started: StartedIde | undefined;
@@ -253,11 +253,11 @@ it("uses the released project IDE for a new shared session in that folder withou
 		await started?.stop();
 		await Promise.all(harnesses.map((harness) => harness.close(context)));
 		await Promise.all(folders.map((folder) => rm(folder, { recursive: true, force: true })));
-		server.close(context);
+		await server.close(context);
 	}
 });
 
-it("adds nothing when the session has no IDE binding", async () => {
+void it("adds nothing when the session has no IDE binding", async () => {
 	const server = await testServer({ plugins: [ROOT, TEST_MODEL_PROVIDER] }, context);
 	let harness: TestHarness | undefined;
 	try {
@@ -282,7 +282,7 @@ it("adds nothing when the session has no IDE binding", async () => {
 		);
 	} finally {
 		await harness?.close(context);
-		server.close(context);
+		await server.close(context);
 	}
 });
 
@@ -292,7 +292,8 @@ function texts(message: SeenMessage | undefined): string[] {
 	const content = message?.content;
 	if (typeof content === "string") return [content];
 	if (!Array.isArray(content)) return [];
-	return content.flatMap((part) =>
+	const parts: readonly unknown[] = content;
+	return parts.flatMap((part) =>
 		part !== null && typeof part === "object" && "text" in part && typeof part.text === "string" ? [part.text] : [],
 	);
 }

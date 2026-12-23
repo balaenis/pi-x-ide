@@ -19,7 +19,7 @@ beforeEach(async () => {
 
 afterEach(() => server?.close(context));
 
-it("shows a disabled, disconnected IDE control in a private session", async () => {
+void it("shows a disabled, disconnected IDE control in a private session", async () => {
 	const maker = await owner(server, context);
 	const session = await server.host.root(
 		async (ctx) => {

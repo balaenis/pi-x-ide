@@ -53,10 +53,10 @@ afterEach(async () => {
 	if (lockDir !== undefined) await rm(lockDir, { recursive: true, force: true });
 	lockDir = undefined;
 	await Promise.all(folders.splice(0).map((folder) => rm(folder, { recursive: true, force: true })));
-	server?.close(context);
+	await server?.close(context);
 });
 
-it("lists only the IDE that matches the project default folder, and the session control cannot", async () => {
+void it("lists only the IDE that matches the project default folder, and the session control cannot", async () => {
 	const maker = await owner(server, context);
 	const folder = await tempFolder();
 	const project = await makeProject(maker, server, folder);
@@ -100,7 +100,7 @@ it("lists only the IDE that matches the project default folder, and the session 
 	);
 });
 
-it("refuses a project place that has no local folder default before it discovers an IDE", async () => {
+void it("refuses a project place that has no local folder default before it discovers an IDE", async () => {
 	const maker = await owner(server, context);
 	const ben = await person(server, { name: "Ben" }, context);
 	const pi = await piWorkspace(maker);
@@ -147,9 +147,7 @@ it("refuses a project place that has no local folder default before it discovers
 	const visible = await tempFolder();
 	const second = await makeProject(maker, server, visible);
 	const secondPlaced = await projectFolder(maker, server, second);
-	await startIdes([
-		{ name: "Visible", file: "visible.lock", folders: [secondPlaced, join(secondPlaced, secretRoot)] },
-	]);
+	await startIdes([{ name: "Visible", file: "visible.lock", folders: [secondPlaced, join(secondPlaced, secretRoot)] }]);
 	const outsider = await person(server, { name: "Cara" }, context);
 	await hold(outsider, second, "draft-a", async (held) => {
 		await assert.rejects(held.list(), /not present|nothing given here/);
@@ -165,7 +163,7 @@ it("refuses a project place that has no local folder default before it discovers
 	);
 });
 
-it("connects the only matching IDE when the project page opens", async () => {
+void it("connects the only matching IDE when the project page opens", async () => {
 	const maker = await owner(server, context);
 	const folder = await tempFolder();
 	const project = await makeProject(maker, server, folder);
@@ -182,7 +180,7 @@ it("connects the only matching IDE when the project page opens", async () => {
 	assert.equal(started.match.clientCount, 1);
 });
 
-it("does not guess between two IDEs, and does not reconnect after an explicit disconnect", async () => {
+void it("does not guess between two IDEs, and does not reconnect after an explicit disconnect", async () => {
 	const maker = await owner(server, context);
 	const folder = await tempFolder();
 	const project = await makeProject(maker, server, folder);
@@ -224,7 +222,7 @@ it("does not guess between two IDEs, and does not reconnect after an explicit di
 	});
 });
 
-it("previews a chosen IDE without selection text, then clears and disconnects", async () => {
+void it("previews a chosen IDE without selection text, then clears and disconnects", async () => {
 	const maker = await owner(server, context);
 	const folder = await tempFolder();
 	const otherFolder = await tempFolder();
@@ -292,7 +290,7 @@ it("previews a chosen IDE without selection text, then clears and disconnects", 
 	await untilClosed(started.match);
 });
 
-it("shares one connection across drafts in the same directory but isolates people and stale events", async () => {
+void it("shares one connection across drafts in the same directory but isolates people and stale events", async () => {
 	const maker = await owner(server, context);
 	const ben = await person(server, { name: "Ben" }, context);
 	const folder = await tempFolder();
@@ -391,7 +389,7 @@ it("shares one connection across drafts in the same directory but isolates peopl
 	});
 });
 
-it("switches IDE for all views of one directory and closes the old socket", async () => {
+void it("switches IDE for all views of one directory and closes the old socket", async () => {
 	const maker = await owner(server, context);
 	const folder = await tempFolder();
 	const project = await makeProject(maker, server, folder);
@@ -420,7 +418,7 @@ it("switches IDE for all views of one directory and closes the old socket", asyn
 	});
 });
 
-it("disconnects when only this device's Use is revoked", async () => {
+void it("disconnects when only this device's Use is revoked", async () => {
 	const maker = await owner(server, context);
 	const ben = await person(server, { name: "Ben" }, context);
 	const folder = await tempFolder();
@@ -443,7 +441,7 @@ it("disconnects when only this device's Use is revoked", async () => {
 	assert.equal(await present(ben, project), true);
 });
 
-it("drops a connect that is still opening when the project folder changes", async () => {
+void it("drops a connect that is still opening when the project folder changes", async () => {
 	const maker = await owner(server, context);
 	const folder = await tempFolder();
 	const project = await makeProject(maker, server, folder);
@@ -622,10 +620,7 @@ function limitDevice(maker: PagePerson, workspace: WorkspaceId, personId: PagePe
 			try {
 				const setRole = held.setRole;
 				if (setRole === undefined) throw new Error("setRole is not granted");
-				await setRole(
-					{ party: { kind: "person", person: personId }, role: "none", thing: device.thing.value },
-					ctx,
-				);
+				await setRole({ party: { kind: "person", person: personId }, role: "none", thing: device.thing.value }, ctx);
 			} finally {
 				held.release();
 				device.release();
