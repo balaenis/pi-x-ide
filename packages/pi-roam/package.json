@@ -10,7 +10,7 @@
 		"node": ">=26.15.1"
 	},
 	"peerDependencies": {
-		"@earendil-works/pi-roam": "^1.11.0"
+		"@earendil-works/pi-roam": "*"
 	},
 	"devDependencies": {
 		"@earendil-works/elanor-react": "0.3.0",
