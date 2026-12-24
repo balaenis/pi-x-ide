@@ -10,7 +10,7 @@ import {
 	IdeConnection,
 	type LockFileCandidate,
 	snapshotKey,
-} from "../generated/client.mjs";
+} from "../dist/client.mjs";
 import type { IdeAttachState } from "../contract.ts";
 import type { CapturedSelection } from "./binding.ts";
 

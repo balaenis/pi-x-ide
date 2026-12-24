@@ -19,7 +19,7 @@ import {
 	within,
 } from "@earendil-works/pi-roam/v1/testing";
 import { IdeControl, SelectionSnapshot } from "../contract.ts";
-import { IdeWebSocketServer } from "../generated/ide-server.mjs";
+import { IdeWebSocketServer } from "../dist/ide-server.mjs";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const token = "bind-test-token";

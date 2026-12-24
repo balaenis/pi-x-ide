@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, it } from "node:test";
 import { ids } from "@earendil-works/pi-roam/v1/testing";
-import { IdeWebSocketServer } from "../generated/ide-server.mjs";
+import { IdeWebSocketServer } from "../dist/ide-server.mjs";
 import { DirectoryConnections } from "../server/directories.ts";
 import { type EditorSelectionSnapshot, listedIde, RoamIdeClient } from "../server/ide-client.ts";
 

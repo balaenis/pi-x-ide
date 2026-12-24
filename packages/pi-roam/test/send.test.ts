@@ -30,7 +30,7 @@ import {
 } from "@earendil-works/pi-roam/v1/testing";
 import { type ConversationId, fauxAssistantMessage, fauxToolCall } from "@earendil-works/pi-roam/v1/worker";
 import { IdeControl, ProjectIdeControl } from "../contract.ts";
-import { IdeWebSocketServer } from "../generated/ide-server.mjs";
+import { IdeWebSocketServer } from "../dist/ide-server.mjs";
 import { AttachmentDoc } from "../worker/attachments.ts";
 import { makeProject, projectFolder } from "./project.ts";
 

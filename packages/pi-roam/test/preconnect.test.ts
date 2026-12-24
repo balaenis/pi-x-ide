@@ -29,7 +29,7 @@ import {
 	within,
 } from "@earendil-works/pi-roam/v1/testing";
 import { IdeControl, ProjectIdeControl } from "../contract.ts";
-import { IdeWebSocketServer } from "../generated/ide-server.mjs";
+import { IdeWebSocketServer } from "../dist/ide-server.mjs";
 import { makeProject, projectFolder } from "./project.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));

@@ -12,7 +12,7 @@ From the repository root:
 node scripts/build-roam-client.mjs
 ```
 
-This writes `packages/pi-roam/generated/`. That folder is local build output.
+This writes `packages/pi-roam/dist/`. That folder is local build output.
 The plugin loads the IDE client from that folder. It does not load the CLI
 source tree.
 

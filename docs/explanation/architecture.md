@@ -57,7 +57,7 @@ into the Pi input box and caches the selection text so it is ready for the next
 turn.
 
 The same client modules live in `src/core/`. The Pi CLI imports them. Pi Roam
-loads a bundle of those modules from `packages/pi-roam/generated/`. That package
+loads a bundle of those modules from `packages/pi-roam/dist/`. That package
 is private. It is not part of the `pi-x-ide` npm release.
 
 ## Why each editor connects differently

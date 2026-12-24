@@ -73,7 +73,7 @@ Use the TDD skill. Confirm seams before tests. For each behavior, run its comman
 
 ### 6. Build from source and remove duplicate declarations — P1
 
-**Seam:** Build. Run `mise run build` in a clean disposable checkout containing all stage 1 changes, including untracked sources, with no prior generated output. Before running any test or precheck, run `(cd packages/pi-roam && npm --ignore-scripts run check)` and verify `node -e "import('./packages/pi-roam/generated/client.mjs')"` from root.
+**Seam:** Build. Run `mise run build` in a clean disposable checkout containing all stage 1 changes, including untracked sources, with no prior generated output. Before running any test or precheck, run `(cd packages/pi-roam && npm --ignore-scripts run check)` and verify `node -e "import('./packages/pi-roam/dist/client.mjs')"` from root.
 
 - [ ] First show that the build alone misses the bundle. Add the existing `build:client` script to the mise build. Ensure PR checks cover the build before tests regenerate outputs.
 - [ ] Re-export compiler-generated types instead of copying class signatures and export lists. Verify `IdeWebSocketServer.clientCount` and the typed initial selection callback against `src/shared/ide-server.ts`. Confirm the plugin loads without runtime imports from the CLI source tree. Repeat the clean build checks.

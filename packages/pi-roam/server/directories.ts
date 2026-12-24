@@ -1,6 +1,6 @@
 // Connections belong to the server, not to a mounted composer or to a worker.
 import { forbidden, type PersonId, type PiRoamPrincipal } from "@earendil-works/pi-roam/v1";
-import { normalizePathForComparison } from "../generated/client.mjs";
+import { normalizePathForComparison } from "../dist/client.mjs";
 import { ideTargetId, RoamIdeClient } from "./ide-client.ts";
 
 type Place = { readonly folder: string; readonly machine: string };

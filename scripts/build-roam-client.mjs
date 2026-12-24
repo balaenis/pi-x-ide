@@ -8,7 +8,7 @@ import { spawn } from "node:child_process";
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(SCRIPT_DIR, "..");
-const OUT_DIR = join(REPO_ROOT, "packages/pi-roam/generated");
+const OUT_DIR = join(REPO_ROOT, "packages/pi-roam/dist");
 const BUNDLE = join(OUT_DIR, "client.mjs");
 
 const nodeCreateRequireBanner = [

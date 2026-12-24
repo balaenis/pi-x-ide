@@ -4,7 +4,7 @@
     "noEmit": false,
     "declaration": true,
     "emitDeclarationOnly": true,
-    "outDir": "packages/pi-roam/generated/decls",
+    "outDir": "packages/pi-roam/dist/decls",
     "rootDir": "src"
   },
   "include": ["src/core/**/*.ts", "src/shared/**/*.ts"],

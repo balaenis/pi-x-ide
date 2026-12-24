@@ -10,7 +10,7 @@ Pi Roam 适配器是私有包 `packages/pi-roam`。它不属于 `pi-x-ide` 的 n
 node scripts/build-roam-client.mjs
 ```
 
-这会写入 `packages/pi-roam/generated/`。该目录是本地构建输出。插件从这里加载 IDE 客户端，不加载 CLI 源码树。
+这会写入 `packages/pi-roam/dist/`。该目录是本地构建输出。插件从这里加载 IDE 客户端，不加载 CLI 源码树。
 
 `mise run build` 会在 CLI 编译之后运行同一脚本。
 

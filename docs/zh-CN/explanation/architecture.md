@@ -47,7 +47,7 @@ Zed 是例外：它没有插件，Pi 直接读取 Zed 的本地状态数据库�
 
 附加快捷键（TUI 中的 `Ctrl+Alt+K`，或 IDE 的 attach 命令）发送的是 `at_mentioned` 通知。它把 `@file#Lx-Ly` mention 插入 Pi 输入框，并缓存选中文本，为下一轮做好准备。
 
-同一套客户端模块在 `src/core/`。Pi CLI 直接导入它们。Pi Roam 从 `packages/pi-roam/generated/` 加载这些模块的打包结果。该包是私有的，不属于 `pi-x-ide` 的 npm 发布。
+同一套客户端模块在 `src/core/`。Pi CLI 直接导入它们。Pi Roam 从 `packages/pi-roam/dist/` 加载这些模块的打包结果。该包是私有的，不属于 `pi-x-ide` 的 npm 发布。
 
 ## 为什么不同编辑器连接方式不同
 
