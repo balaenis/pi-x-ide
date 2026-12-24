@@ -9,7 +9,9 @@ import {
 	formatEditorContext,
 	IdeConnection,
 	type LockFileCandidate,
+	snapshotKey,
 } from "../generated/client.mjs";
+import type { IdeAttachState } from "../contract.ts";
 import type { CapturedSelection } from "./binding.ts";
 
 export type { EditorSelectionSnapshot, LockFileCandidate };
@@ -33,6 +35,9 @@ export class RoamIdeClient {
 	connectedId: string | undefined;
 	private connection: IdeConnection | undefined;
 	private epoch = 0;
+	/** The conversations that already sent the current selection to a model request. */
+	private readonly sentSelections = new Set<string>();
+	private selectionKey: string | undefined;
 	private readonly listeners = new Set<(selection: EditorSelectionSnapshot | undefined) => void>();
 	private readonly options: RoamIdeClientOptions;
 
@@ -45,6 +50,25 @@ export class RoamIdeClient {
 		return () => {
 			this.listeners.delete(listener);
 		};
+	}
+
+	/** The current selection for one conversation: none, still to send, or sent and unchanged since. */
+	attachState(session: string, conversation: string): IdeAttachState {
+		if (this.selection === undefined) return "idle";
+		return this.sentSelections.has(attachmentKey(session, conversation)) ? "sent" : "pending";
+	}
+
+	/**
+	 * Takes the current selection for one conversation once. A later request for the same unchanged selection gets
+	 * nothing; a new, cleared, or reconnected selection is pending again.
+	 */
+	takeSelection(session: string, conversation: string): boolean {
+		if (this.selection === undefined) return false;
+		const key = attachmentKey(session, conversation);
+		if (this.sentSelections.has(key)) return false;
+		this.sentSelections.add(key);
+		for (const listener of this.listeners) listener(this.selection);
+		return true;
 	}
 
 	async matches(): Promise<LockFileCandidate[]> {
@@ -120,12 +144,21 @@ export class RoamIdeClient {
 		intent: RoamIdeIntent | undefined,
 	): void {
 		if (epoch !== this.epoch) return;
+		const nextKey = selection === undefined ? undefined : snapshotKey(selection);
+		if (nextKey !== this.selectionKey) {
+			this.selectionKey = nextKey;
+			this.sentSelections.clear();
+		}
 		this.selection = selection;
 		this.intent = intent;
 		this.captured = selection === undefined ? undefined : capture(selection, this.options.cwd);
 		this.block = selection === undefined ? undefined : `${formatEditorContext(selection)}\n`;
 		for (const listener of this.listeners) listener(selection);
 	}
+}
+
+function attachmentKey(session: string, conversation: string): string {
+	return JSON.stringify([session, conversation]);
 }
 
 function capture(snapshot: EditorSelectionSnapshot, cwd: string): CapturedSelection {

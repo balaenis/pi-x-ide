@@ -76,6 +76,62 @@ void it("has no selection before connect, then receives and clears one", async (
 	assert.equal(client.block, undefined);
 });
 
+void it("attaches a selection once per change until it is cleared or replaced", async () => {
+	lockDir = await mkdtemp(join(tmpdir(), "pi-x-ide-locks-"));
+	server = new IdeWebSocketServer(token, { name: "Test IDE", ide: "vscode" }, () => snapshot);
+	const port = await server.start();
+	await writeLock(lockDir, "vscode.lock", port, cwd);
+	client = new RoamIdeClient({ cwd, lockDir });
+	const first = waitFor(client, (value) => value?.ranges[0]?.text === "const value = 1;");
+	await client.connect();
+	await first;
+	assert.equal(client.attachState("session-1", "main"), "pending");
+	assert.equal(client.takeSelection("session-1", "main"), true);
+	assert.equal(client.attachState("session-1", "main"), "sent");
+	assert.equal(client.takeSelection("session-1", "main"), false);
+	assert.equal(client.attachState("session-1", "other"), "pending");
+
+	// An identical notification is the same selection; it stays sent.
+	const same = waitFor(client, (value) => value?.ranges[0]?.text === "const value = 1;");
+	server.broadcast({ jsonrpc: "2.0", method: "selection_changed", params: snapshot });
+	await same;
+	assert.equal(client.attachState("session-1", "main"), "sent");
+
+	const changed = {
+		...snapshot,
+		ranges: [
+			{
+				text: "const next = 2;",
+				selection: { start: { line: 2, character: 0 }, end: { line: 2, character: 15 } },
+			},
+		],
+	};
+	const next = waitFor(client, (value) => value?.ranges[0]?.text === "const next = 2;");
+	server.broadcast({ jsonrpc: "2.0", method: "selection_changed", params: changed });
+	await next;
+	assert.equal(client.attachState("session-1", "main"), "pending");
+	assert.equal(client.attachState("session-1", "other"), "pending");
+	assert.equal(client.takeSelection("session-1", "main"), true);
+	assert.equal(client.attachState("session-1", "main"), "sent");
+
+	const cleared = waitFor(client, (value) => value === undefined);
+	server.broadcast({
+		jsonrpc: "2.0",
+		method: "selection_cleared",
+		params: { source: "vscode", reason: "no-active-editor" },
+	});
+	await cleared;
+	assert.equal(client.attachState("session-1", "main"), "idle");
+	assert.equal(client.takeSelection("session-1", "main"), false);
+
+	const again = waitFor(client, (value) => value?.ranges[0]?.text === "const value = 1;");
+	server.broadcast({ jsonrpc: "2.0", method: "selection_changed", params: snapshot });
+	await again;
+	assert.equal(client.attachState("session-1", "main"), "pending");
+	assert.equal(client.takeSelection("session-1", "main"), true);
+	assert.equal(client.attachState("session-1", "main"), "sent");
+});
+
 void it("reports a choice without opening either socket when automatic discovery finds two IDEs", async () => {
 	lockDir = await mkdtemp(join(tmpdir(), "pi-x-ide-locks-"));
 	server = new IdeWebSocketServer(token, { name: "First", ide: "vscode" });

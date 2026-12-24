@@ -128,6 +128,94 @@ void it("puts the selection from the first request on that request only", async 
 	}
 });
 
+void it("attaches a selection once until it changes, and marks it sent in the control", async () => {
+	const server = await testServer({ plugins: [ROOT, TEST_MODEL_PROVIDER] }, context);
+	let harness: TestHarness | undefined;
+	let started: StartedIde | undefined;
+	try {
+		const maker = await owner(server, context);
+		const machine = await thisDevice(maker, server);
+		harness = await testHarness(
+			server,
+			{ plugins: [ROOT], location: { machine, folder: server.home } as Location },
+			context,
+		);
+		const running = harness;
+		await makePrivate(maker, server, running.session);
+		const { main, folder } = await readMain(maker, server, running.session);
+		started = await startIde(folder, "const once = 1;");
+		const ide = started.ide;
+		const seen: string[][] = [];
+		await server.host.root(
+			async (ctx) => {
+				const held = await ctx.get(IdeControl, { session: running.session, conversation: main });
+				try {
+					await held.bind({}, ctx);
+					await until(
+						held.selection,
+						(value) => (value as { text?: string } | null)?.text === "const once = 1;",
+						within("bound selection", context),
+					);
+					await until(held.attach, (value) => value === "pending", within("pending selection", context));
+					running.respond([
+						(transcript: { messages: SeenMessage[] }) => {
+							seen.push(userTexts(transcript.messages));
+							return fauxAssistantMessage("one");
+						},
+						(transcript: { messages: SeenMessage[] }) => {
+							seen.push(userTexts(transcript.messages));
+							return fauxAssistantMessage("two");
+						},
+						(transcript: { messages: SeenMessage[] }) => {
+							seen.push(userTexts(transcript.messages));
+							return fauxAssistantMessage("three");
+						},
+					]);
+
+					const first = await running.ask("first", context);
+					assert.equal(first.status, "done");
+					assert.equal(
+						seen[0]?.some((text) => text.includes("const once = 1;")),
+						true,
+					);
+					await until(held.attach, (value) => value === "sent", within("sent selection", context));
+
+					const second = await running.ask("second", context);
+					assert.equal(second.status, "done");
+					assert.equal(
+						seen[1]?.some((text) => text.includes("selected-context")),
+						false,
+					);
+					await until(held.attach, (value) => value === "sent", within("sent selection", context));
+
+					replaceSelection(ide, folder, "const changed = 2;");
+					await until(held.attach, (value) => value === "pending", within("changed selection", context));
+					const third = await running.ask("third", context);
+					assert.equal(third.status, "done");
+					assert.equal(
+						seen[2]?.some((text) => text.includes("const changed = 2;")),
+						true,
+					);
+					assert.equal(
+						seen[2]?.some((text) => text.includes("const once = 1;")),
+						false,
+					);
+					await until(held.attach, (value) => value === "sent", within("sent changed selection", context));
+				} finally {
+					held.release();
+				}
+			},
+			context,
+			{ principal: maker },
+		);
+		assert.equal(seen.length, 3);
+	} finally {
+		await started?.stop();
+		await harness?.close(context);
+		await server.close(context);
+	}
+});
+
 void it("uses the released project IDE for a new shared session in that folder without binding", async () => {
 	const server = await testServer({ plugins: [ROOT, TEST_MODEL_PROVIDER] }, context);
 	const harnesses: TestHarness[] = [];

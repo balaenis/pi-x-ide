@@ -26,8 +26,11 @@ source tree.
 2. If several local IDEs match, Pi connects none of them. Click the IDE icon and
    select one. If none match, the icon stays disconnected.
 3. Select code in that IDE. Hover over the icon to check the file and line range.
-   The icon shows a count for multiple lines.
-4. Send your question. A later session in that same folder does not connect again.
+   The icon shows a count for multiple lines. A blue icon marks a pending
+   selection. After a message sends it, the icon shows a check and becomes dim.
+4. Send your question. The next message does not attach the same selection again.
+   Select new text, or clear the selection and select it again, to make a new
+   pending selection. A later session in that same folder does not connect again.
 
 All your tabs and sessions on the same machine with the same working folder
 use one connection. Leaving the page does not disconnect it. To switch IDEs,
@@ -45,16 +48,26 @@ folder's connection. Each message uses only its author's IDE connection.
 Clear the selection or disconnect before you send sensitive material.
 
 For each message, including the first, the adapter reads the selection at the
-first model request, not when you click Send. For a queued message, this can
-be later. The model gets one extra text block if you have a selection or an
-open file, in the same form as the CLI selection reminder and naming the IDE.
-The adapter does not change the draft or the stored message. A model response
-can quote the code. Clear the selection or disconnect before sending if you
-do not want the model to receive it.
+first model request in its conversation, not when you click Send. For a
+queued message, this can be later. The model gets one extra text block if the
+conversation has a pending selection or open file, in the same form as the CLI
+selection reminder and naming the IDE. The adapter does not change the draft or
+the stored message. A model response can quote the code. Clear the selection or
+disconnect before sending if you do not want the model to receive it.
+
+A selection is attached once for each change. After a request includes it, the
+composer marks it sent and later messages in the same conversation omit it. If
+the selection changes before the first request, the request reads the new one.
+Clearing the selection, selecting new text, selecting it again after clearing,
+switching IDEs, disconnecting, or losing access makes the selection pending
+again for the next message. Each conversation keeps its own sent state. An
+open file without a selected range also counts as a selection for this reminder.
 
 Retries and tool calls in the same run use the same selection or no selection
-if the first request had none. Switching IDEs, disconnecting, or losing access
-invalidates the snapshot. The next message reads the current selection.
+if the first request had none. A selection change during the run does not alter
+that request's block; the new selection is pending for the next message.
+Switching IDEs, disconnecting, or losing access invalidates the snapshot and
+clears the sent state. A later message reads the current selection.
 
 ## Removal
 

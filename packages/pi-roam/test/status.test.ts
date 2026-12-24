@@ -3,13 +3,15 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { pickerRows } from "../web/picker-options.ts";
-import { statusButtonText, statusDetail } from "../web/status-label.ts";
+import { statusAttachLabel, statusButtonText, statusDetail } from "../web/status-label.ts";
 
 const english: Record<string, string> = {
 	statusDisconnected: "No IDE is connected",
 	statusConnected: "IDE connected",
 	statusSelected: "Selected",
 	statusLines: "Selected {count} lines",
+	statusPending: "Pending",
+	statusSent: "Sent",
 };
 
 const text = (key: string, params?: Record<string, unknown>) => {
@@ -42,6 +44,12 @@ void describe("IDE status label", () => {
 			),
 			false,
 		);
+	});
+
+	void it("tells a pending selection from a sent one", () => {
+		assert.equal(statusAttachLabel("idle", text), undefined);
+		assert.equal(statusAttachLabel("pending", text), "Pending");
+		assert.equal(statusAttachLabel("sent", text), "Sent");
 	});
 
 	void it("shows only the open file when no line is selected", () => {

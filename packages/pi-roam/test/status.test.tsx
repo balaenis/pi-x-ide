@@ -21,6 +21,8 @@ const english: Record<string, string> = {
 	statusConnected: "IDE connected",
 	statusSelected: "Selected",
 	statusLines: "Selected {count} lines",
+	statusPending: "Pending",
+	statusSent: "Sent",
 	pickerTitle: "Available IDEs",
 	pickerConnected: "Connected",
 	pickerLoading: "Loading IDEs…",
@@ -62,6 +64,7 @@ const ides: PickerIde[] = [
 
 const model: {
 	connected: boolean;
+	attach: "idle" | "pending" | "sent";
 	lines: number;
 	conversation: string | undefined;
 	failList: boolean;
@@ -69,6 +72,7 @@ const model: {
 	tick: () => void;
 } = {
 	connected: true,
+	attach: "pending",
 	lines: 3,
 	conversation: "conversation-1",
 	failList: false,
@@ -91,6 +95,8 @@ void it("shows the line count, opens the list, and does not show the selection b
 	const trigger = await page.screen.findByRole("button", { name: /src\/app.ts#L10-L12/ });
 	assert.equal(trigger.textContent, "⧉3");
 	assert.match(trigger.getAttribute("aria-label") ?? "", /Selected 3 lines/);
+	assert.match(trigger.getAttribute("aria-label") ?? "", /Pending/);
+	assert.equal(trigger.getAttribute("data-attach"), "pending");
 	assert.equal(trigger.getAttribute("title"), null);
 	assert.equal(document.body.textContent?.includes(secret), false);
 	await page.user.click(trigger);
@@ -112,6 +118,7 @@ void it("switches to another IDE and restores focus", async () => {
 	page.render(
 		<IdeStatusControl
 			connected
+			attach="pending"
 			lines={1}
 			path="src/app.ts"
 			startLine={10}
@@ -127,6 +134,7 @@ void it("switches to another IDE and restores focus", async () => {
 	);
 	const trigger = await page.screen.findByRole("button", { name: /src\/app.ts#L10/ });
 	assert.equal(trigger.textContent, "⧉");
+	assert.equal(trigger.getAttribute("data-attach"), "pending");
 	await page.user.click(trigger);
 	await page.user.click(await page.screen.findByRole("button", { name: /Zed/ }));
 	assert.deepEqual(model.choices, ["zed:2"]);
@@ -140,6 +148,7 @@ void it("names an open file without a line range when nothing is selected", asyn
 	page.render(
 		<IdeStatusControl
 			connected
+			attach="pending"
 			lines={0}
 			path="AGENTS.md"
 			startLine={1}
@@ -155,7 +164,30 @@ void it("names an open file without a line range when nothing is selected", asyn
 	assert.equal(label.includes("#L1"), false);
 	assert.equal(label.includes("Selected"), false);
 	assert.equal(trigger.textContent, "⧉");
-	assert.equal(trigger.getAttribute("data-selected"), "false");
+	assert.equal(trigger.getAttribute("data-attach"), "pending");
+});
+
+void it("marks a sent selection with a check and the sent words", async () => {
+	page = await open();
+	reset();
+	page.render(
+		<IdeStatusControl
+			connected
+			attach="sent"
+			lines={3}
+			path="src/app.ts"
+			startLine={10}
+			endLine={12}
+			scope={{ kind: "session", key: "conversation-1", conversation: "conversation-1" }}
+			text={text}
+			load={() => Promise.resolve(ides)}
+			choose={() => Promise.resolve(undefined)}
+		/>,
+	);
+	const trigger = await page.screen.findByRole("button", { name: /Sent/ });
+	assert.equal(trigger.textContent, "⧉ ✓3");
+	assert.match(trigger.getAttribute("aria-label") ?? "", /Selected 3 lines/);
+	assert.equal(trigger.getAttribute("data-attach"), "sent");
 });
 
 void it("disconnects the connected row and closes on Escape", async () => {
@@ -165,6 +197,7 @@ void it("disconnects the connected row and closes on Escape", async () => {
 	page.render(
 		<IdeStatusControl
 			connected
+			attach="idle"
 			lines={0}
 			scope={{ kind: "session", key: "conversation-1", conversation: "conversation-1" }}
 			text={text}
@@ -190,6 +223,7 @@ void it("shows an empty list, a missing session, and a retry", async () => {
 	page.render(
 		<IdeStatusControl
 			connected={false}
+			attach="idle"
 			lines={0}
 			scope={{ kind: "unavailable", key: "none", reason: "This place is not a project." }}
 			text={text}
@@ -208,6 +242,7 @@ void it("shows a list error and retries to an empty list", async () => {
 	page.render(
 		<IdeStatusControl
 			connected={false}
+			attach="idle"
 			lines={0}
 			scope={{ kind: "session", key: "conversation-1", conversation: "conversation-1" }}
 			text={text}
@@ -240,6 +275,7 @@ function Field() {
 	return (
 		<IdeStatusControl
 			connected={model.connected}
+			attach={model.attach}
 			lines={model.lines}
 			path="src/app.ts"
 			startLine={10}
@@ -270,6 +306,7 @@ function open(): Promise<PageStandIns> {
 
 function reset(): void {
 	model.connected = true;
+	model.attach = "pending";
 	model.lines = 3;
 	model.conversation = "conversation-1";
 	model.failList = false;

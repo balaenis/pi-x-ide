@@ -6,7 +6,7 @@ import { defineFacet, Translations, uuidv7 } from "@earendil-works/pi-roam/v1";
 import { useAction, useHeld, useMessages } from "@earendil-works/pi-roam/v1/web";
 import { type ComposerButtonProps, composerPart } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useState } from "react";
-import { IdeControl, ProjectIdeControl } from "./contract.ts";
+import { IdeControl, type IdeAttachState, ProjectIdeControl } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { piXIdePlugin } from "./plugin.ts";
 import { type IdeScope, IdeStatusControl } from "./web/status.tsx";
@@ -26,7 +26,7 @@ function IdeStatusPart({ where }: ComposerButtonProps) {
 		inSession && where.conversation !== undefined
 			? { session: where.session, conversation: where.conversation }
 			: undefined,
-		["status", "conversation", "selection"],
+		["status", "conversation", "selection", "attach"],
 	);
 	const projectHold = useHeld(ProjectIdeControl, inSession ? undefined : { workspace: where.workspace, mount }, [
 		"status",
@@ -45,6 +45,13 @@ function IdeStatusPart({ where }: ComposerButtonProps) {
 	const projectPreview = !inSession && projectData?.status === "connected" ? preview : null;
 	const shown = inSession ? sessionSelection : projectPreview;
 	const lines = shown === null || shown === undefined || !shown.hasSelection ? 0 : shown.endLine - shown.startLine + 1;
+	const attach: IdeAttachState = inSession
+		? sameConversation && sessionData?.status === "connected"
+			? sessionData.attach
+			: "idle"
+		: projectPreview !== null
+			? "pending"
+			: "idle";
 	const { t } = useMessages(messages);
 	const active = inSession
 		? sessionHold.kind === "ready"
@@ -60,6 +67,7 @@ function IdeStatusPart({ where }: ComposerButtonProps) {
 				(inSession ? sameConversation && sessionData?.status === "connected" : projectData?.status === "connected") ===
 				true
 			}
+			attach={attach}
 			lines={lines}
 			path={shown === null || shown === undefined ? undefined : shown.path}
 			startLine={shown === null || shown === undefined ? undefined : shown.startLine}

@@ -26,11 +26,20 @@ export const IdeConnectionStatus = oneOf("disconnected", "connected", "unbound")
 export type IdeConnectionStatus = Static<typeof IdeConnectionStatus>;
 
 /**
+ * Whether the conversation has a selection to attach: `idle` without one, `pending` before its first model request,
+ * `sent` after that request included it. A changed selection is pending again.
+ */
+export const IdeAttachState = oneOf("idle", "pending", "sent");
+
+/** Whether the conversation has a selection to attach (see `IdeAttachState`). */
+export type IdeAttachState = Static<typeof IdeAttachState>;
+
+/**
  * The IDE control of one session, on the server. `enabled` is false until a selection can be attached.
- * `status` starts disconnected.
+ * `status` starts disconnected. Version 4 adds `attach`.
  */
 export const IdeControl = piXIdePlugin.remote("control", {
-	version: 3,
+	version: 4,
 	params: { session: SessionId, conversation: str() },
 	hostAddress: () => Server(),
 	admission: obj({}),
@@ -50,6 +59,7 @@ export const IdeControl = piXIdePlugin.remote("control", {
 			}),
 			nul(),
 		]),
+		attach: IdeAttachState,
 	},
 	methods: {
 		/** Binds one conversation after the server checks the caller, the place, and this device. */
@@ -137,7 +147,10 @@ export const SelectionSnapshot = piXIdePlugin.remote("snapshot", {
 	hostAddress: () => Server(),
 	admission: obj({ session: SessionId }),
 	methods: {
-		/** The selection at this moment, or its absence. The session comes from the worker, not from the arguments. */
+		/**
+		 * The selection to attach to this conversation's first request now: pending, or empty when none exists or this
+		 * conversation already sent it. The session comes from the worker, not from the arguments.
+		 */
 		capture: method(
 			obj({ conversation: str({ min: 1, max: 200 }), person: PersonId }),
 			union([

@@ -237,6 +237,52 @@ void it("gives the bound selection only to that session's worker, without text o
 	);
 });
 
+void it("gives a conversation its pending selection once and marks it sent until the selection changes", async () => {
+	const maker = await owner(server, context);
+	const session = await makeSession(maker, false);
+	const { main, folder } = await readMain(maker, session);
+	await startIde(folder);
+	await hold(maker, session, main, async (held) => {
+		await held.bind();
+		await held.seen("const value = 1;");
+		assert.equal(await held.attachNow(), "pending");
+
+		const first = selected(
+			await askWorker(session, (snap, ctx) => snap.capture({ conversation: main, person: maker.person }, ctx)),
+		);
+		assert.ok(first.block.includes("const value = 1;"));
+		assert.equal(await held.attachNow("sent"), "sent");
+		const repeat = await askWorker(session, (snap, ctx) =>
+			snap.capture({ conversation: main, person: maker.person }, ctx),
+		);
+		assert.equal(repeat.kind, "empty");
+		assert.equal(repeat.block, undefined);
+
+		ide?.broadcast({
+			jsonrpc: "2.0",
+			method: "selection_changed",
+			params: {
+				source: "vscode",
+				filePath: join(folder, "src", "next.ts"),
+				workspaceFolder: folder,
+				ranges: [
+					{
+						text: "const next = 2;",
+						selection: { start: { line: 2, character: 0 }, end: { line: 2, character: 15 } },
+					},
+				],
+			},
+		});
+		await held.seen("const next = 2;");
+		assert.equal(await held.attachNow("pending"), "pending");
+		const changed = selected(
+			await askWorker(session, (snap, ctx) => snap.capture({ conversation: main, person: maker.person }, ctx)),
+		);
+		assert.ok(changed.block.includes("const next = 2;"));
+		assert.equal(await held.attachNow("sent"), "sent");
+	});
+});
+
 void it("only returns the author’s own selection in private and shared sessions", async () => {
 	const maker = await owner(server, context);
 	const ben = await person(server, { name: "Ben" }, context);
@@ -432,6 +478,7 @@ type Control = {
 	selection: Parameters<typeof until>[0];
 	status: Parameters<typeof until>[0];
 	conversation: Parameters<typeof until>[0];
+	attach: Parameters<typeof until>[0];
 };
 
 type Held = {
@@ -442,6 +489,7 @@ type Held = {
 	selectionNow(): Promise<unknown>;
 	statusNow(wanted?: string): Promise<unknown>;
 	conversationNow(): Promise<unknown>;
+	attachNow(wanted?: string): Promise<unknown>;
 };
 
 function hold(maker: PagePerson, session: SessionId, conversation: string, run: (held: Held) => Promise<void>) {
@@ -467,6 +515,12 @@ function hold(maker: PagePerson, session: SessionId, conversation: string, run: 
 							within("IDE status", context),
 						),
 					conversationNow: () => until(held.conversation, (value) => value !== undefined, context),
+					attachNow: (wanted?: string) =>
+						until(
+							held.attach,
+							(value) => (wanted === undefined ? value !== undefined : value === wanted),
+							within("IDE attach state", context),
+						),
 				});
 			} finally {
 				held.release();

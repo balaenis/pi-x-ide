@@ -18,7 +18,7 @@ import {
 	str,
 	union,
 } from "@earendil-works/pi-roam/v1";
-import { IdeConnectionStatus, IdeControl } from "./contract.ts";
+import { IdeAttachState, IdeConnectionStatus, IdeControl } from "./contract.ts";
 import { piXIdePlugin } from "./plugin.ts";
 import { DirectoryConnections } from "./server/directories.ts";
 import { listedIde, type RoamIdeClient } from "./server/ide-client.ts";
@@ -26,7 +26,7 @@ import { requireConversationPlace } from "./server/place.ts";
 import { serveProjectControl } from "./server/project-control.ts";
 import { serveSnapshot } from "./server/snapshot.ts";
 
-/** Version 2 adds `hasSelection` to a selection. */
+/** Version 3 adds `attach`, whether the conversation still has a selection to send. */
 const ControlState = piXIdePlugin.document("control-state", {
 	schema: obj({
 		status: IdeConnectionStatus,
@@ -43,8 +43,9 @@ const ControlState = piXIdePlugin.document("control-state", {
 			}),
 			nul(),
 		]),
+		attach: IdeAttachState,
 	}),
-	version: 2,
+	version: 3,
 	persist: false,
 	initial: () => ({
 		status: "disconnected" as const,
@@ -52,6 +53,7 @@ const ControlState = piXIdePlugin.document("control-state", {
 		autoAttach: false,
 		conversation: null,
 		selection: null,
+		attach: "idle" as const,
 	}),
 });
 
@@ -67,6 +69,7 @@ type Draft = {
 		endLine: number;
 		hasSelection: boolean;
 	} | null;
+	attach: "idle" | "pending" | "sent";
 };
 
 export default defineFacet((host) => {
@@ -85,7 +88,7 @@ export default defineFacet((host) => {
 			const stored = self.document(ControlState);
 			const update = (draft: Draft) => {
 				draft.conversation = view.client ? conversation : null;
-				publish(view.client, draft);
+				publish(view.client, draft, session, conversation);
 			};
 			const notify = () => {
 				void stored.change(update, BACKGROUND_CONTEXT).catch(() => undefined);
@@ -127,6 +130,7 @@ export default defineFacet((host) => {
 				autoAttach: self.derive([stored], ([doc]) => doc.autoAttach),
 				conversation: self.derive([stored], ([doc]) => doc.conversation),
 				selection: self.derive([stored], ([doc]) => doc.selection),
+				attach: self.derive([stored], ([doc]) => doc.attach),
 				bind: async (_input, ctx) => {
 					await (await authorize(ctx)).connect();
 					return null;
@@ -159,20 +163,23 @@ export default defineFacet((host) => {
 	);
 });
 
-function publish(ide: RoamIdeClient | undefined, draft: Draft): void {
+function publish(ide: RoamIdeClient | undefined, draft: Draft, session: string, conversation: string): void {
 	if (ide?.status === "choose") {
 		draft.status = "unbound";
 		draft.enabled = false;
 		draft.selection = null;
+		draft.attach = "idle";
 		return;
 	}
 	if (ide?.status !== "connected") {
 		draft.status = "disconnected";
 		draft.enabled = false;
 		draft.selection = null;
+		draft.attach = "idle";
 		return;
 	}
 	draft.status = "connected";
 	draft.selection = ide.captured ?? null;
 	draft.enabled = ide.captured !== undefined;
+	draft.attach = ide.attachState(session, conversation);
 }

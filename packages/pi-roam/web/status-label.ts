@@ -1,4 +1,5 @@
 // The compact IDE status. The icon stays visible so the person can open the list.
+import type { IdeAttachState } from "../contract.ts";
 
 export type StatusLabel = {
 	readonly connected: boolean;
@@ -10,6 +11,13 @@ export type StatusText = (key: string, params?: Record<string, unknown>) => stri
 /** The highlighted icon alone indicates a single selected line. */
 export function statusButtonText(status: StatusLabel): string {
 	return status.connected && status.lines > 1 ? String(status.lines) : "";
+}
+
+/** What the selection awaits: sent to a model request, or still pending for the next one. */
+export function statusAttachLabel(attach: IdeAttachState, text: StatusText): string | undefined {
+	if (attach === "sent") return text("statusSent");
+	if (attach === "pending") return text("statusPending");
+	return undefined;
 }
 
 /** Hover text: connection state, or the file and line range. Never the selection body. */

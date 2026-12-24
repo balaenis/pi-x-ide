@@ -2,10 +2,11 @@
 import { Button, Separator, Tooltip } from "@earendil-works/elanor-react";
 import { Popover, usePopup } from "@earendil-works/pi-roam/v1/web";
 import { useEffect, useRef, useState } from "react";
+import type { IdeAttachState } from "../contract.ts";
 import type { PickerIde } from "./picker-options.ts";
 import { pickerRows } from "./picker-options.ts";
 import styles from "./status.module.css";
-import { type StatusText, statusButtonText, statusDetail } from "./status-label.ts";
+import { type StatusText, statusAttachLabel, statusButtonText, statusDetail } from "./status-label.ts";
 
 const HINT_DELAY_MS = 300;
 
@@ -18,6 +19,7 @@ export type IdeScope =
 
 export type IdeStatusProps = {
 	readonly connected: boolean;
+	readonly attach: IdeAttachState;
 	readonly lines: number;
 	readonly path?: string;
 	readonly startLine?: number;
@@ -44,10 +46,12 @@ export function IdeStatusControl(props: IdeStatusProps) {
 	textRef.current = props.text;
 	scopeKeyRef.current = props.scope.key;
 	const label = statusButtonText(props);
+	const attachLabel = statusAttachLabel(props.attach, props.text);
 	const detail = statusDetail(props, props.text);
+	const described = attachLabel === undefined ? detail : `${attachLabel} — ${detail}`;
 	const hint =
 		props.scope.kind === "project" ? props.text("projectDefault", { folder: props.scope.folder }) : undefined;
-	const hover = hint === undefined ? detail : `${hint} — ${detail}`;
+	const hover = hint === undefined ? described : `${hint} — ${described}`;
 	const listed = props.scope.kind === "session" || props.scope.kind === "project";
 	const scopeKey = props.scope.key;
 
@@ -117,13 +121,13 @@ export function IdeStatusControl(props: IdeStatusProps) {
 							ref={triggerRef}
 							className={styles.trigger}
 							data-connected={props.connected}
-							data-selected={selected}
+							data-attach={props.attach}
 							aria-label={`${description} — ${props.text("pickerTitle")}`}
 						/>
 					}
 				>
 					<span className={styles.icon} aria-hidden="true">
-						⧉
+						{props.attach === "sent" ? "⧉ ✓" : "⧉"}
 					</span>
 					{label && <span>{label}</span>}
 				</Tooltip.Trigger>

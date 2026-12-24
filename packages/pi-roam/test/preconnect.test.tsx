@@ -91,12 +91,14 @@ const sessionServed = {
 					endLine: number;
 					hasSelection: boolean;
 				} | null>(null);
+				const attach = self.writable<"idle" | "pending" | "sent">("idle");
 				return {
 					status: self.derive([status], ([value]) => value),
 					enabled: self.derive([enabled], ([value]) => value),
 					autoAttach: self.derive([autoAttach], ([value]) => value),
 					conversation: self.derive([bound], ([value]) => value),
 					selection: self.derive([selection], ([value]) => value),
+					attach: self.derive([attach], ([value]) => value),
 					bind: () => Promise.resolve(null),
 					connect: () => {
 						calls.push("session-connect");
@@ -233,6 +235,7 @@ function LateList() {
 	return (
 		<IdeStatusControl
 			connected={false}
+			attach="idle"
 			lines={0}
 			scope={scope}
 			text={text}
@@ -255,6 +258,8 @@ function text(key: string, params?: Record<string, unknown>): string {
 		statusConnected: "IDE connected",
 		statusSelected: "Selected",
 		statusLines: "Selected {count} lines",
+		statusPending: "Pending",
+		statusSent: "Sent",
 		pickerTitle: "Available IDEs",
 		pickerConnected: "Connected",
 		pickerLoading: "Loading IDEs…",
