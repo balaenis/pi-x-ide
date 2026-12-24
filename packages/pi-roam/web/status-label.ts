@@ -4,13 +4,22 @@ import type { IdeAttachState } from "../contract.ts";
 export type StatusLabel = {
 	readonly connected: boolean;
 	readonly lines: number;
+	readonly path?: string;
+	readonly attach?: IdeAttachState;
 };
 
 export type StatusText = (key: string, params?: Record<string, unknown>) => string;
 
-/** The highlighted icon alone indicates a single selected line. */
+/**
+ * The suffix beside the icon. An unsent file or selection uses `\u21e1`; a sent one uses a check after the
+ * line count. A connected IDE with no file has neither.
+ */
 export function statusButtonText(status: StatusLabel): string {
-	return status.connected && status.lines > 1 ? String(status.lines) : "";
+	if (!status.connected) return "";
+	if (status.attach === "sent") return status.lines > 1 ? `${status.lines}\u2713` : "\u2713";
+	const hasContext = status.path !== undefined || status.lines > 0;
+	if (!hasContext) return "";
+	return status.lines > 1 ? `${status.lines}\u21e1` : "\u21e1";
 }
 
 /** What the selection awaits: sent to a model request, or still pending for the next one. */

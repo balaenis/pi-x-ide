@@ -127,7 +127,7 @@ export function IdeStatusControl(props: IdeStatusProps) {
 					}
 				>
 					<span className={styles.icon} aria-hidden="true">
-						{props.attach === "sent" ? "⧉ ✓" : "⧉"}
+						⧉
 					</span>
 					{label && <span>{label}</span>}
 				</Tooltip.Trigger>

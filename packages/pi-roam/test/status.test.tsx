@@ -93,7 +93,7 @@ void it("shows the line count, opens the list, and does not show the selection b
 	reset();
 	page.render(<Host />);
 	const trigger = await page.screen.findByRole("button", { name: /src\/app.ts#L10-L12/ });
-	assert.equal(trigger.textContent, "⧉3");
+	assert.equal(trigger.textContent, "⧉3⇡");
 	assert.match(trigger.getAttribute("aria-label") ?? "", /Selected 3 lines/);
 	assert.match(trigger.getAttribute("aria-label") ?? "", /Pending/);
 	assert.equal(trigger.getAttribute("data-attach"), "pending");
@@ -133,7 +133,7 @@ void it("switches to another IDE and restores focus", async () => {
 		/>,
 	);
 	const trigger = await page.screen.findByRole("button", { name: /src\/app.ts#L10/ });
-	assert.equal(trigger.textContent, "⧉");
+	assert.equal(trigger.textContent, "⧉⇡");
 	assert.equal(trigger.getAttribute("data-attach"), "pending");
 	await page.user.click(trigger);
 	await page.user.click(await page.screen.findByRole("button", { name: /Zed/ }));
@@ -163,7 +163,7 @@ void it("names an open file without a line range when nothing is selected", asyn
 	const label = trigger.getAttribute("aria-label") ?? "";
 	assert.equal(label.includes("#L1"), false);
 	assert.equal(label.includes("Selected"), false);
-	assert.equal(trigger.textContent, "⧉");
+	assert.equal(trigger.textContent, "⧉⇡");
 	assert.equal(trigger.getAttribute("data-attach"), "pending");
 });
 
@@ -185,7 +185,7 @@ void it("marks a sent selection with a check and the sent words", async () => {
 		/>,
 	);
 	const trigger = await page.screen.findByRole("button", { name: /Sent/ });
-	assert.equal(trigger.textContent, "⧉ ✓3");
+	assert.equal(trigger.textContent, "⧉3✓");
 	assert.match(trigger.getAttribute("aria-label") ?? "", /Selected 3 lines/);
 	assert.equal(trigger.getAttribute("data-attach"), "sent");
 });

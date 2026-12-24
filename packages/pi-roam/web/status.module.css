@@ -50,7 +50,7 @@
 	opacity: 0.55;
 }
 
-.trigger[data-attach="pending"] .icon {
+.trigger[data-connected="true"]:not([data-attach="sent"]) {
 	color: var(--semantic-color-text-link);
 }
 

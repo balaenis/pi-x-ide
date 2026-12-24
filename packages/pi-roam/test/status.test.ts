@@ -32,8 +32,8 @@ void describe("IDE status label", () => {
 
 	void it("shows the line count and hides the selection body", () => {
 		assert.equal(statusButtonText({ connected: true, lines: 0 }), "");
-		assert.equal(statusButtonText({ connected: true, lines: 1 }), "");
-		assert.equal(statusButtonText({ connected: true, lines: 3 }), "3");
+		assert.equal(statusButtonText({ connected: true, lines: 1 }), "\u21e1");
+		assert.equal(statusButtonText({ connected: true, lines: 3 }), "3\u21e1");
 		assert.equal(
 			statusDetail({ connected: true, lines: 3, path: "src/app.ts", startLine: 10, endLine: 12 }, text),
 			"src/app.ts#L10-L12",
@@ -52,8 +52,17 @@ void describe("IDE status label", () => {
 		assert.equal(statusAttachLabel("sent", text), "Sent");
 	});
 
+	void it("marks an unsent file with an arrow and a sent selection with a check", () => {
+		assert.equal(statusButtonText({ connected: true, attach: "idle", lines: 0, path: "src/app.ts" }), "\u21e1");
+		assert.equal(statusButtonText({ connected: true, attach: "pending", lines: 1, path: "src/app.ts" }), "\u21e1");
+		assert.equal(statusButtonText({ connected: true, attach: "pending", lines: 3, path: "src/app.ts" }), "3\u21e1");
+		assert.equal(statusButtonText({ connected: true, attach: "sent", lines: 0, path: "src/app.ts" }), "\u2713");
+		assert.equal(statusButtonText({ connected: true, attach: "sent", lines: 1, path: "src/app.ts" }), "\u2713");
+		assert.equal(statusButtonText({ connected: true, attach: "sent", lines: 3, path: "src/app.ts" }), "3\u2713");
+	});
+
 	void it("shows only the open file when no line is selected", () => {
-		assert.equal(statusButtonText({ connected: true, lines: 0 }), "");
+		assert.equal(statusButtonText({ connected: true, lines: 0, path: "AGENTS.md" }), "\u21e1");
 		assert.equal(
 			statusDetail({ connected: true, lines: 0, path: "AGENTS.md", startLine: 1, endLine: 1 }, text),
 			"AGENTS.md",
