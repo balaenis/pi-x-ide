@@ -1,6 +1,6 @@
 // Each conversation observes its authorized directory. One matching IDE connects on its own.
 // An explicit disconnect stays down until the person chooses a row.
-// The visible state is a non-persisted document, so a selection is not written to disk.
+// The visible state is a non-persisted document; the worker's attachment document keeps sent blocks with the session.
 
 import {
 	allow,

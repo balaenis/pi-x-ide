@@ -1,5 +1,5 @@
 // The Roam server's IDE client. It discovers one loopback workspace and keeps the latest captured selection.
-// Selection text and tokens stay in memory. This module does not log them.
+// This module keeps selection text and tokens in memory and does not log them.
 
 import { createHash } from "node:crypto";
 import { isAbsolute, relative, sep } from "node:path";

@@ -17,6 +17,7 @@ import {
 	Harness,
 	MemoryStorage,
 } from "@earendil-works/pi-roam/v1/worker";
+import { durableAttachments } from "../worker/attachments.ts";
 import { selectionContextExtension } from "../worker/context.ts";
 
 const author = {
@@ -91,6 +92,7 @@ async function capture(options: {
 		{
 			submission: (id, ctx) => opened.harness?.submission(id, ctx) ?? Promise.resolve(undefined),
 		},
+		durableAttachments(() => opened.harness),
 	);
 	const count = defineTool({
 		name: "count",
@@ -181,6 +183,23 @@ void it("keeps the frozen block on the tool round and does not read a newer sele
 		assert.equal(marked(messages, laterBlock).length, 0);
 	}
 	assert.equal(captures, 1);
+});
+
+void it("replays an earlier input's block on later requests without attaching it to another input", async () => {
+	const { seen, captures } = await capture({
+		blocks: [block, null],
+		inputs: [{ text: "first" }, { text: "second" }],
+		responses: [fauxAssistantMessage("one"), fauxAssistantMessage("two")],
+	});
+	assert.equal(seen.length, 2);
+	const firstUsers = (seen[0] ?? []).flatMap((message, index) => (message.role === "user" ? [index] : []));
+	assert.deepEqual(marked(seen[0] ?? [], block), firstUsers);
+	const users = (seen[1] ?? []).flatMap((message, index) => (message.role === "user" ? [index] : []));
+	assert.equal(users.length, 2);
+	assert.deepEqual(marked(seen[1] ?? [], block), [users[0]]);
+	assert.deepEqual(marked(seen[1] ?? [], laterBlock), []);
+	assert.equal(texts(seen[1]?.[users[0] ?? -1]).filter((part) => part === block).length, 1);
+	assert.equal(captures, 2);
 });
 
 void it("drops the frozen block when the binding is no longer authorized", async () => {

@@ -55,6 +55,11 @@ selection reminder and naming the IDE. The adapter does not change the draft or
 the stored message. A model response can quote the code. Clear the selection or
 disconnect before sending if you do not want the model to receive it.
 
+The adapter keeps each attached block in the conversation's session data so
+later requests replay it onto the same message, also after the session's worker
+restarts. The stored user message stays unchanged. An edited or compacted
+message gets no block.
+
 A selection is attached once for each change. After a request includes it, the
 composer marks it sent and later messages in the same conversation omit it. If
 the selection changes before the first request, the request reads the new one.

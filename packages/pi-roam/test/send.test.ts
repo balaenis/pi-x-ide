@@ -28,9 +28,10 @@ import {
 	testServer,
 	within,
 } from "@earendil-works/pi-roam/v1/testing";
-import { fauxAssistantMessage, fauxToolCall } from "@earendil-works/pi-roam/v1/worker";
+import { type ConversationId, fauxAssistantMessage, fauxToolCall } from "@earendil-works/pi-roam/v1/worker";
 import { IdeControl, ProjectIdeControl } from "../contract.ts";
 import { IdeWebSocketServer } from "../generated/ide-server.mjs";
+import { AttachmentDoc } from "../worker/attachments.ts";
 import { makeProject, projectFolder } from "./project.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
@@ -53,8 +54,8 @@ void it("puts the selection from the first request on that request only", async 
 		const { main, folder } = await readMain(maker, server, running.session);
 		started = await startIde(folder, "const bound = 1;");
 		const ide = started.ide;
-		const seen: string[][] = [];
-		const again: string[][] = [];
+		const seen: string[][][] = [];
+		const again: string[][][] = [];
 		await server.host.root(
 			async (ctx) => {
 				const held = await ctx.get(IdeControl, { session: running.session, conversation: main });
@@ -73,29 +74,29 @@ void it("puts the selection from the first request on that request only", async 
 					);
 					running.respond([
 						(transcript: { messages: SeenMessage[] }) => {
-							seen.push(userTexts(transcript.messages));
+							seen.push(userParts(transcript.messages));
 							ide.broadcast(cleared());
 							return fauxAssistantMessage(fauxToolCall("codemode", { code: "return 1;" }), {
 								stopReason: "toolUse",
 							});
 						},
 						(transcript: { messages: SeenMessage[] }) => {
-							seen.push(userTexts(transcript.messages));
+							seen.push(userParts(transcript.messages));
 							return fauxAssistantMessage("done");
 						},
 					]);
 					const settled = await running.ask("hello", context);
 					assert.equal(settled.status, "done");
 					assert.equal(
-						seen[0]?.some((text) => text.includes("const changed = 2;")),
+						seen[0]?.[0]?.some((text) => text.includes("const changed = 2;")),
 						true,
 					);
 					assert.equal(
-						seen[0]?.some((text) => text.includes("const bound = 1;")),
+						seen[0]?.[0]?.some((text) => text.includes("const bound = 1;")),
 						false,
 					);
 					assert.equal(
-						seen[1]?.some((text) => text.includes("const changed = 2;")),
+						seen[1]?.[0]?.some((text) => text.includes("const changed = 2;")),
 						true,
 					);
 					const stored = await storedUserText(running, settled);
@@ -104,13 +105,19 @@ void it("puts the selection from the first request on that request only", async 
 					await until(held.selection, (value) => value === null, within("cleared selection", context));
 					running.respond([
 						(transcript: { messages: SeenMessage[] }) => {
-							again.push(userTexts(transcript.messages));
+							again.push(userParts(transcript.messages));
 							return fauxAssistantMessage("next");
 						},
 					]);
 					await running.ask("hello again", context);
+					const [firstUser, againUser] = again[0] ?? [];
 					assert.equal(
-						again[0]?.some((text) => text.includes("selected-context")),
+						firstUser?.some((text) => text.includes("const changed = 2;")),
+						true,
+					);
+					assert.equal(firstUser?.filter((text) => text.includes("selected-context")).length, 1);
+					assert.equal(
+						againUser?.some((text) => text.includes("selected-context")),
 						false,
 					);
 				} finally {
@@ -145,7 +152,7 @@ void it("attaches a selection once until it changes, and marks it sent in the co
 		const { main, folder } = await readMain(maker, server, running.session);
 		started = await startIde(folder, "const once = 1;");
 		const ide = started.ide;
-		const seen: string[][] = [];
+		const seen: string[][][] = [];
 		await server.host.root(
 			async (ctx) => {
 				const held = await ctx.get(IdeControl, { session: running.session, conversation: main });
@@ -159,32 +166,53 @@ void it("attaches a selection once until it changes, and marks it sent in the co
 					await until(held.attach, (value) => value === "pending", within("pending selection", context));
 					running.respond([
 						(transcript: { messages: SeenMessage[] }) => {
-							seen.push(userTexts(transcript.messages));
+							seen.push(userParts(transcript.messages));
 							return fauxAssistantMessage("one");
-						},
-						(transcript: { messages: SeenMessage[] }) => {
-							seen.push(userTexts(transcript.messages));
-							return fauxAssistantMessage("two");
-						},
-						(transcript: { messages: SeenMessage[] }) => {
-							seen.push(userTexts(transcript.messages));
-							return fauxAssistantMessage("three");
 						},
 					]);
 
 					const first = await running.ask("first", context);
 					assert.equal(first.status, "done");
+					assert.equal(seen[0]?.length, 1);
+					assert.equal(seen[0]?.[0]?.filter((text) => text.includes("selected-context")).length, 1);
 					assert.equal(
-						seen[0]?.some((text) => text.includes("const once = 1;")),
+						seen[0]?.[0]?.some((text) => text.includes("const once = 1;")),
 						true,
 					);
 					await until(held.attach, (value) => value === "sent", within("sent selection", context));
 
+					// The worker restarts and reads the block back from the conversation's Durable document.
+					await running.restart(context);
+					const open = await running.harness(context);
+					const persisted = await open.durable.snapshot(AttachmentDoc, Number(main) as ConversationId, context);
+					assert.equal(persisted?.items.length, 1);
+					assert.equal(persisted?.items[0]?.block?.includes("const once = 1;"), true);
+					running.respond([
+						(transcript: { messages: SeenMessage[] }) => {
+							seen.push(userParts(transcript.messages));
+							return fauxAssistantMessage("two");
+						},
+						(transcript: { messages: SeenMessage[] }) => {
+							seen.push(userParts(transcript.messages));
+							return fauxAssistantMessage("three");
+						},
+					]);
+
 					const second = await running.ask("second", context);
 					assert.equal(second.status, "done");
+					assert.equal(seen[1]?.length, 2);
+					assert.equal(seen[1]?.[0]?.filter((text) => text.includes("selected-context")).length, 1);
 					assert.equal(
-						seen[1]?.some((text) => text.includes("selected-context")),
+						seen[1]?.[0]?.some((text) => text.includes("const once = 1;")),
+						true,
+					);
+					assert.equal(
+						seen[1]?.[1]?.some((text) => text.includes("selected-context")),
 						false,
+					);
+					assert.equal(
+						seen[1]?.[1]?.some((text) => text.includes("second")),
+						true,
 					);
 					await until(held.attach, (value) => value === "sent", within("sent selection", context));
 
@@ -192,12 +220,23 @@ void it("attaches a selection once until it changes, and marks it sent in the co
 					await until(held.attach, (value) => value === "pending", within("changed selection", context));
 					const third = await running.ask("third", context);
 					assert.equal(third.status, "done");
+					assert.equal(seen[2]?.length, 3);
+					assert.equal(seen[2]?.[0]?.filter((text) => text.includes("selected-context")).length, 1);
 					assert.equal(
-						seen[2]?.some((text) => text.includes("const changed = 2;")),
+						seen[2]?.[0]?.some((text) => text.includes("const once = 1;")),
 						true,
 					);
 					assert.equal(
-						seen[2]?.some((text) => text.includes("const once = 1;")),
+						seen[2]?.[1]?.some((text) => text.includes("selected-context")),
+						false,
+					);
+					assert.equal(seen[2]?.[2]?.filter((text) => text.includes("selected-context")).length, 1);
+					assert.equal(
+						seen[2]?.[2]?.some((text) => text.includes("const changed = 2;")),
+						true,
+					);
+					assert.equal(
+						seen[2]?.[2]?.some((text) => text.includes("const once = 1;")),
 						false,
 					);
 					await until(held.attach, (value) => value === "sent", within("sent changed selection", context));
@@ -388,6 +427,10 @@ function texts(message: SeenMessage | undefined): string[] {
 
 function userTexts(messages: readonly SeenMessage[]): string[] {
 	return messages.filter((message) => message.role === "user").flatMap((message) => texts(message));
+}
+
+function userParts(messages: readonly SeenMessage[]): string[][] {
+	return messages.filter((message) => message.role === "user").map((message) => texts(message));
 }
 
 function cleared() {

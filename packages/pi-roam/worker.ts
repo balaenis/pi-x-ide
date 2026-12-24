@@ -1,4 +1,5 @@
-// The session worker's selection block. It reads the server binding only on the first request of each human input.
+// The session worker's selection block. It reads the server binding only on the first request of each human input,
+// keeps the block in the conversation's Durable document, and replays it on later requests.
 
 import {
 	type Context,
@@ -12,6 +13,7 @@ import { type SubmissionId, WorkerRuntime } from "@earendil-works/pi-roam/v1/wor
 import { HarnessPlugins, type OpenHarness, SessionHarness } from "@earendil-works/pi-roam/v1/worker/harness";
 import { SelectionSnapshot } from "./contract.ts";
 import { piXIdePlugin } from "./plugin.ts";
+import { durableAttachments } from "./worker/attachments.ts";
 import { type FrozenSelection, selectionContextExtension } from "./worker/context.ts";
 
 export default defineFacet((host) => {
@@ -28,6 +30,7 @@ export default defineFacet((host) => {
 				{
 					submission: (id, ctx) => readSubmission(harness.value, id, ctx),
 				},
+				durableAttachments(() => harness.value?.durable),
 			),
 		]);
 	});
