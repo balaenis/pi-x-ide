@@ -4,12 +4,10 @@
 import {
 	allow,
 	BACKGROUND_CONTEXT,
-	bool,
 	type Ctx,
 	constant,
 	deny,
 	type FacetHost,
-	int,
 	nul,
 	obj,
 	type PiRoamPrincipal,
@@ -23,29 +21,21 @@ import {
 import { Machines, ThisDevice } from "@earendil-works/pi-roam/v1/environments";
 import { OneThing } from "@earendil-works/pi-roam/v1/server";
 import { SessionDefaultsKind } from "@earendil-works/pi-roam/v1/sessions";
-import { IdeConnectionStatus, ProjectIdeControl } from "../contract.ts";
+import { IdeConnectionStatus, ProjectIdeControl, SelectionPreview } from "../contract.ts";
 import { piXIdePlugin } from "../plugin.ts";
 import type { DirectoryConnections } from "./directories.ts";
 import { listedProjectIde, type RoamIdeClient } from "./ide-client.ts";
 import { type ProjectPlace, readProjectPlace, requireProjectFolder } from "./place.ts";
 
-/** Version 2 adds `hasSelection` to the preview. */
+/** Version 3 reports all selected ranges. */
 const ProjectState = piXIdePlugin.document("project-control-state", {
 	schema: obj({
 		status: IdeConnectionStatus,
 		folder: union([str(), nul()]),
 		unavailable: union([str(), nul()]),
-		preview: union([
-			obj({
-				path: str(),
-				startLine: int({ min: 1 }),
-				endLine: int({ min: 1 }),
-				hasSelection: bool(),
-			}),
-			nul(),
-		]),
+		preview: union([SelectionPreview, nul()]),
 	}),
-	version: 2,
+	version: 3,
 	persist: false,
 	initial: () => ({
 		status: "disconnected" as const,
@@ -55,13 +45,11 @@ const ProjectState = piXIdePlugin.document("project-control-state", {
 	}),
 });
 
-type Preview = { path: string; startLine: number; endLine: number; hasSelection: boolean };
-
 type Draft = {
 	status: "disconnected" | "connected" | "unbound";
 	folder: string | null;
 	unavailable: string | null;
-	preview: Preview | null;
+	preview: SelectionPreview | null;
 };
 
 type Write = (
@@ -219,8 +207,7 @@ function publish(ide: RoamIdeClient | undefined, draft: Draft): void {
 			? null
 			: {
 					path: captured.path,
-					startLine: captured.startLine,
-					endLine: captured.endLine,
-					hasSelection: captured.hasSelection,
+					lines: captured.lines,
+					rangeLabel: captured.rangeLabel,
 				};
 }

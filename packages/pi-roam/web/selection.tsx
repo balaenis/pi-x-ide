@@ -22,7 +22,7 @@ export function SelectionChip({ selection, autoAttach, insert, onDismiss, readOn
 	const [, redraw] = useState(0);
 	const { t } = useMessages(messages);
 	// An open file without a selected range has no text to attach and nothing to announce.
-	const key = selection === undefined || !selection.hasSelection ? undefined : snapshotKey(selection);
+	const key = selection === undefined || selection.lines === 0 ? undefined : snapshotKey(selection);
 	const hidden = key !== undefined && dismissed.current === key;
 
 	useEffect(() => {
@@ -31,10 +31,7 @@ export function SelectionChip({ selection, autoAttach, insert, onDismiss, readOn
 	}, [autoAttach, hidden, insert, key, readOnly, selection]);
 
 	if (selection === undefined || key === undefined || hidden) return null;
-	const range =
-		selection.startLine === selection.endLine
-			? `L${selection.startLine}`
-			: `L${selection.startLine}-L${selection.endLine}`;
+	const range = selection.rangeLabel;
 	return (
 		<span data-pi-x-ide-selection={`${selection.path}#${range}`}>
 			<span>
@@ -61,7 +58,7 @@ export function SelectionChip({ selection, autoAttach, insert, onDismiss, readOn
 }
 
 export function snapshotKey(selection: CapturedSelection): string {
-	return `${selection.path}#${selection.startLine}-${selection.endLine}:${selection.text}`;
+	return `${selection.path}#${selection.rangeLabel}:${selection.text}`;
 }
 
 function attach(

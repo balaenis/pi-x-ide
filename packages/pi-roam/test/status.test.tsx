@@ -121,8 +121,7 @@ void it("switches to another IDE and restores focus", async () => {
 			attach="pending"
 			lines={1}
 			path="src/app.ts"
-			startLine={10}
-			endLine={10}
+			rangeLabel="L10"
 			scope={{ kind: "session", key: "conversation-1", conversation: "conversation-1" }}
 			text={text}
 			load={() => Promise.resolve(ides)}
@@ -151,8 +150,7 @@ void it("names an open file without a line range when nothing is selected", asyn
 			attach="pending"
 			lines={0}
 			path="AGENTS.md"
-			startLine={1}
-			endLine={1}
+			rangeLabel=""
 			scope={{ kind: "session", key: "conversation-1", conversation: "conversation-1" }}
 			text={text}
 			load={() => Promise.resolve(ides)}
@@ -176,8 +174,7 @@ void it("marks a sent selection with a check and the sent words", async () => {
 			attach="sent"
 			lines={3}
 			path="src/app.ts"
-			startLine={10}
-			endLine={12}
+			rangeLabel="L10-L12"
 			scope={{ kind: "session", key: "conversation-1", conversation: "conversation-1" }}
 			text={text}
 			load={() => Promise.resolve(ides)}
@@ -278,8 +275,7 @@ function Field() {
 			attach={model.attach}
 			lines={model.lines}
 			path="src/app.ts"
-			startLine={10}
-			endLine={12}
+			rangeLabel="L10-L12"
 			scope={{ kind: "session", key: model.conversation ?? "pending", conversation: model.conversation ?? "" }}
 			text={text}
 			load={() => (model.failList ? Promise.reject(new Error("offline")) : Promise.resolve(ides))}

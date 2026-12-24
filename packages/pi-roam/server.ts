@@ -11,41 +11,32 @@ import {
 	contribute,
 	defineFacet,
 	deny,
-	int,
 	nul,
 	obj,
 	type PiRoamPrincipal,
 	str,
 	union,
 } from "@earendil-works/pi-roam/v1";
-import { IdeAttachState, IdeConnectionStatus, IdeControl } from "./contract.ts";
+import { IdeAttachState, IdeConnectionStatus, IdeControl, SessionSelection } from "./contract.ts";
 import { piXIdePlugin } from "./plugin.ts";
+import type { CapturedSelection } from "./server/binding.ts";
 import { DirectoryConnections } from "./server/directories.ts";
 import { listedIde, type RoamIdeClient } from "./server/ide-client.ts";
 import { requireConversationPlace } from "./server/place.ts";
 import { serveProjectControl } from "./server/project-control.ts";
 import { serveSnapshot } from "./server/snapshot.ts";
 
-/** Version 3 adds `attach`, whether the conversation still has a selection to send. */
+/** Version 4 reports all selected ranges. */
 const ControlState = piXIdePlugin.document("control-state", {
 	schema: obj({
 		status: IdeConnectionStatus,
 		enabled: bool(),
 		autoAttach: bool(),
 		conversation: union([str(), nul()]),
-		selection: union([
-			obj({
-				path: str(),
-				text: str(),
-				startLine: int(),
-				endLine: int(),
-				hasSelection: bool(),
-			}),
-			nul(),
-		]),
+		selection: union([SessionSelection, nul()]),
 		attach: IdeAttachState,
 	}),
-	version: 3,
+	version: 4,
 	persist: false,
 	initial: () => ({
 		status: "disconnected" as const,
@@ -62,13 +53,7 @@ type Draft = {
 	enabled: boolean;
 	autoAttach: boolean;
 	conversation: string | null;
-	selection: {
-		path: string;
-		text: string;
-		startLine: number;
-		endLine: number;
-		hasSelection: boolean;
-	} | null;
+	selection: CapturedSelection | null;
 	attach: "idle" | "pending" | "sent";
 };
 

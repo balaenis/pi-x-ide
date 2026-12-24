@@ -44,7 +44,6 @@ function IdeStatusPart({ where }: ComposerButtonProps) {
 	const preview = projectData?.preview ?? null;
 	const projectPreview = !inSession && projectData?.status === "connected" ? preview : null;
 	const shown = inSession ? sessionSelection : projectPreview;
-	const lines = shown === null || shown === undefined || !shown.hasSelection ? 0 : shown.endLine - shown.startLine + 1;
 	const attach: IdeAttachState = inSession
 		? sameConversation && sessionData?.status === "connected"
 			? sessionData.attach
@@ -68,10 +67,9 @@ function IdeStatusPart({ where }: ComposerButtonProps) {
 				true
 			}
 			attach={attach}
-			lines={lines}
-			path={shown === null || shown === undefined ? undefined : shown.path}
-			startLine={shown === null || shown === undefined ? undefined : shown.startLine}
-			endLine={shown === null || shown === undefined ? undefined : shown.endLine}
+			lines={shown?.lines ?? 0}
+			path={shown?.path}
+			rangeLabel={shown?.rangeLabel}
 			scope={scope}
 			text={(key, params) => fill(t(key as "errorList"), params)}
 			load={async () => {

@@ -22,8 +22,7 @@ export type IdeStatusProps = {
 	readonly attach: IdeAttachState;
 	readonly lines: number;
 	readonly path?: string;
-	readonly startLine?: number;
-	readonly endLine?: number;
+	readonly rangeLabel?: string;
 	readonly scope: IdeScope;
 	readonly text: StatusText;
 	readonly load: () => Promise<readonly PickerIde[]>;

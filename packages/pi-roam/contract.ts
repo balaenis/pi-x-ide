@@ -34,12 +34,18 @@ export const IdeAttachState = oneOf("idle", "pending", "sent");
 /** Whether the conversation has a selection to attach (see `IdeAttachState`). */
 export type IdeAttachState = Static<typeof IdeAttachState>;
 
+/** Only file and range metadata goes to the project preview. */
+const previewFields = { path: str(), lines: int({ min: 0 }), rangeLabel: str() };
+export const SelectionPreview = obj(previewFields);
+export type SelectionPreview = Static<typeof SelectionPreview>;
+export const SessionSelection = obj({ ...previewFields, text: str() });
+
 /**
  * The IDE control of one session, on the server. `enabled` is false until a selection can be attached.
- * `status` starts disconnected. Version 4 adds `attach`.
+ * `status` starts disconnected. Version 5 reports all selected ranges.
  */
 export const IdeControl = piXIdePlugin.remote("control", {
-	version: 4,
+	version: 5,
 	params: { session: SessionId, conversation: str() },
 	hostAddress: () => Server(),
 	admission: obj({}),
@@ -49,16 +55,7 @@ export const IdeControl = piXIdePlugin.remote("control", {
 		autoAttach: bool(),
 		/** The conversation whose directory this control observes. */
 		conversation: union([str(), nul()]),
-		selection: union([
-			obj({
-				path: str(),
-				text: str(),
-				startLine: int(),
-				endLine: int(),
-				hasSelection: bool(),
-			}),
-			nul(),
-		]),
+		selection: union([SessionSelection, nul()]),
 		attach: IdeAttachState,
 	},
 	methods: {
@@ -84,15 +81,6 @@ export const IdeControl = piXIdePlugin.remote("control", {
 	},
 });
 
-/** File and line metadata for one project preview. The selection body is not part of it. */
-const ProjectPreview = obj({
-	path: str(),
-	startLine: int({ min: 1 }),
-	endLine: int({ min: 1 }),
-	/** False when the snapshot only names the open file (no line is selected). */
-	hasSelection: bool(),
-});
-
 /**
  * The IDE control of one project start composer, on the server.
  * `mount` keeps two drafts apart. It is not a session and it is not authority.
@@ -101,7 +89,7 @@ const ProjectPreview = obj({
 export const ProjectIdeControl = piXIdePlugin.remote(
 	"project-control",
 	{
-		version: 2,
+		version: 3,
 		params: { workspace: WorkspaceId, mount: str({ min: 1, max: 200 }) },
 		hostAddress: () => Server(),
 		admission: obj({}),
@@ -109,7 +97,7 @@ export const ProjectIdeControl = piXIdePlugin.remote(
 			status: IdeConnectionStatus,
 			folder: union([str(), nul()]),
 			unavailable: union([str(), nul()]),
-			preview: union([ProjectPreview, nul()]),
+			preview: union([SelectionPreview, nul()]),
 		},
 		methods: {
 			/** Lists IDEs for the project's own default folder. No token is included. */

@@ -13,11 +13,10 @@ const place = { person: "ann", machine: "this-device", folder: "F:/repo" };
 const selection: CapturedSelection = {
 	path: "src/app.ts",
 	text: "const value = 1;",
-	startLine: 10,
-	endLine: 12,
-	hasSelection: true,
+	lines: 3,
+	rangeLabel: "L10-L12",
 };
-const other: CapturedSelection = { path: "src/next.ts", text: "next", startLine: 1, endLine: 1, hasSelection: true };
+const other: CapturedSelection = { path: "src/next.ts", text: "next", lines: 1, rangeLabel: "L1" };
 
 function target(conversation: string, folder = place.folder, person = place.person): ConversationTarget {
 	return { ...place, person, folder, session: "session", conversation };

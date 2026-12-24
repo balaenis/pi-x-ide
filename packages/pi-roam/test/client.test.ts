@@ -233,9 +233,8 @@ void it("keeps the notification text and ignores a late event from the previous 
 	assert.deepEqual(client.captured, {
 		path: "src/app.ts",
 		text: "const value = 1;",
-		startLine: 10,
-		endLine: 10,
-		hasSelection: true,
+		lines: 1,
+		rangeLabel: "L10",
 	});
 
 	server.broadcast({
@@ -255,9 +254,8 @@ void it("keeps the notification text and ignores a late event from the previous 
 	assert.deepEqual(client.captured, {
 		path: "src/app.ts",
 		text: "second snapshot",
-		startLine: 3,
-		endLine: 5,
-		hasSelection: true,
+		lines: 3,
+		rangeLabel: "L3-L5",
 	});
 	let late = false;
 	const stop = client.onSelection(() => {
@@ -303,9 +301,8 @@ void it("formats the model block with the real IDE source and the CLI text for e
 	assert.deepEqual(client.captured, {
 		path: "src/app.ts",
 		text: "",
-		startLine: 1,
-		endLine: 1,
-		hasSelection: false,
+		lines: 0,
+		rangeLabel: "",
 	});
 	assert.equal(
 		client.block,
@@ -324,10 +321,30 @@ void it("formats the model block with the real IDE source and the CLI text for e
 	const sections = waitFor(client, (value) => value?.ranges[0]?.text === "first range");
 	server.broadcast({ jsonrpc: "2.0", method: "selection_changed", params: current });
 	await sections;
+	assert.deepEqual(client.captured, {
+		path: "src/app.ts",
+		text: "first range\nsecond range",
+		lines: 4,
+		rangeLabel: "L3-L5,L7",
+	});
 	assert.equal(
 		client.block,
 		`${open}Selection 1 L3-L5 from \`${snapshot.filePath}\` in zed:\n\`\`\`\nfirst range\n\`\`\`\nSelection 2 L7 from \`${snapshot.filePath}\` in zed:\n\`\`\`\nsecond range\n\`\`\`\nThis may or may not be relevant.\n${end}`,
 	);
+
+	// Preserve IDE order in the tooltip, but count a shared line only once.
+	current = {
+		...snapshot,
+		ranges: [
+			{ text: "later", selection: { start: { line: 4, character: 5 }, end: { line: 4, character: 10 } } },
+			{ text: "earlier", selection: { start: { line: 2, character: 0 }, end: { line: 4, character: 3 } } },
+		],
+	};
+	const sharedLine = waitFor(client, (value) => value?.ranges[0]?.text === "later");
+	server.broadcast({ jsonrpc: "2.0", method: "selection_changed", params: current });
+	await sharedLine;
+	assert.equal(client.captured?.lines, 3);
+	assert.equal(client.captured?.rangeLabel, "L5,L3-L5");
 
 	// Text past the shared budget is cut and says so.
 	current = {

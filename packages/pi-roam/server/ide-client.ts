@@ -7,6 +7,7 @@ import {
 	discoverIdeCandidates,
 	type EditorSelectionSnapshot,
 	formatEditorContext,
+	formatLineRange,
 	IdeConnection,
 	type LockFileCandidate,
 	snapshotKey,
@@ -162,13 +163,18 @@ function attachmentKey(session: string, conversation: string): string {
 }
 
 function capture(snapshot: EditorSelectionSnapshot, cwd: string): CapturedSelection {
-	const range = snapshot.ranges[0];
+	// Count a line only once even when several cursors select parts of it.
+	let lines = 0;
+	let last = -1;
+	for (const { selection } of snapshot.ranges.toSorted((a, b) => a.selection.start.line - b.selection.start.line)) {
+		lines += Math.max(0, selection.end.line - Math.max(last + 1, selection.start.line) + 1);
+		last = Math.max(last, selection.end.line);
+	}
 	return {
 		path: displayPath(snapshot.filePath, snapshot.workspaceFolder || cwd),
 		text: snapshot.ranges.map((item) => item.text).join("\n"),
-		startLine: range === undefined ? 1 : range.selection.start.line + 1,
-		endLine: range === undefined ? 1 : range.selection.end.line + 1,
-		hasSelection: range !== undefined,
+		lines,
+		rangeLabel: snapshot.ranges.map(formatLineRange).join(","),
 	};
 }
 

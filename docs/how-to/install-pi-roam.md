@@ -25,8 +25,9 @@ source tree.
    folder. The session uses its own working folder.
 2. If several local IDEs match, Pi connects none of them. Click the IDE icon and
    select one. If none match, the icon stays disconnected.
-3. Select code in that IDE. Hover over the icon to check the file and line range.
-   The icon shows a count for multiple lines. A blue icon marks a pending
+3. Select code in that IDE. Hover over the icon to see the file and all selected ranges,
+   for example, `package.json#L31,L35-L38,L42`. For multiple lines, the icon
+   shows the total. Each line counts once. A blue icon marks a pending
    selection. After a message sends it, the icon shows a check and becomes dim.
 4. Send your question. The next message does not attach the same selection again.
    Select new text, or clear the selection and select it again, to make a new

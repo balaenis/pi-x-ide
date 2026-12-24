@@ -32,5 +32,5 @@ export type {
   SelectionClearedParams,
   SelectionChangedParams,
 } from "../shared/protocol.js";
-export { formatEditorContext, snapshotKey } from "../shared/format.js";
+export { formatEditorContext, formatLineRange, snapshotKey } from "../shared/format.js";
 export { normalizePathForComparison } from "../shared/paths.js";

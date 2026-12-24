@@ -241,14 +241,12 @@ void it("previews a chosen IDE without selection text, then clears and disconnec
 		await held.connect(id ?? "");
 		const preview = (await held.seen("src/app.ts")) as {
 			path: string;
-			startLine: number;
-			endLine: number;
-			hasSelection: boolean;
+			lines: number;
+			rangeLabel: string;
 		};
 		assert.equal(preview.path, "src/app.ts");
-		assert.equal(preview.startLine, 10);
-		assert.equal(preview.endLine, 10);
-		assert.equal(preview.hasSelection, true);
+		assert.equal(preview.lines, 1);
+		assert.equal(preview.rangeLabel, "L10");
 		assert.equal("text" in preview, false);
 		assert.equal(JSON.stringify(preview).includes(selectionText), false);
 		assert.equal(started.match.clientCount, 1);

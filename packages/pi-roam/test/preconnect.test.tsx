@@ -16,7 +16,7 @@ import { ids } from "@earendil-works/pi-roam/v1/testing";
 import { type PageStandIns, pageStandIns } from "@earendil-works/pi-roam/v1/testing/page";
 import { Composer } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useState } from "react";
-import { IdeControl, ProjectIdeControl } from "../contract.ts";
+import { IdeControl, ProjectIdeControl, type SelectionPreview } from "../contract.ts";
 import { type IdeScope, IdeStatusControl } from "../web/status.tsx";
 import web from "../web.tsx";
 
@@ -43,15 +43,10 @@ const served = {
 				const folder = self.writable(workspace === beta ? "F:\\other" : "F:\\lab");
 				const unavailable = self.writable<string | null>(null);
 				const status = self.writable<"disconnected" | "connected" | "unbound">("disconnected");
-				const preview = self.writable<{
-					path: string;
-					startLine: number;
-					endLine: number;
-					hasSelection: boolean;
-				} | null>(null);
+				const preview = self.writable<SelectionPreview | null>(null);
 				showPreview.set(mount, () => {
 					status.set("connected");
-					preview.set({ path: "src/app.ts", startLine: 4, endLine: 4, hasSelection: true });
+					preview.set({ path: "src/app.ts", lines: 6, rangeLabel: "L31,L35-L38,L42" });
 				});
 				return {
 					status: self.derive([status], ([value]) => value),
@@ -84,13 +79,7 @@ const sessionServed = {
 				const enabled = self.writable(false);
 				const autoAttach = self.writable(false);
 				const bound = self.writable<string | null>(null);
-				const selection = self.writable<{
-					path: string;
-					text: string;
-					startLine: number;
-					endLine: number;
-					hasSelection: boolean;
-				} | null>(null);
+				const selection = self.writable<(SelectionPreview & { text: string }) | null>(null);
 				const attach = self.writable<"idle" | "pending" | "sent">("idle");
 				return {
 					status: self.derive([status], ([value]) => value),
@@ -201,10 +190,8 @@ void it("gives two pages of one project different mounts, and a redraw keeps its
 		const otherMount = mounts[1] ?? "";
 		assert.notEqual(otherMount, mount);
 		showPreview.get(mount)?.();
-		assert.match(
-			(await first.screen.findByRole("button", { name: /src\/app.ts#L4/ })).getAttribute("aria-label") ?? "",
-			/src\/app.ts#L4/,
-		);
+		const button = await first.screen.findByRole("button", { name: /src\/app.ts#L31,L35-L38,L42/ });
+		assert.match(button.textContent ?? "", /6⇡/);
 		const other = second.screen.getAllByRole("button").map((button) => button.getAttribute("aria-label") ?? "");
 		assert.equal(
 			other.some((label) => label.includes("src/app.ts")),

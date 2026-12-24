@@ -1,6 +1,8 @@
 // Routes one IDE selection to one explicitly bound conversation.
 // A match that is not explicit stays unbound. The newest message is never a target.
 
+import type { SelectionPreview } from "../contract.ts";
+
 export type BindingIdentity = {
 	readonly person: string;
 	readonly machine: string;
@@ -12,14 +14,7 @@ export type ConversationTarget = BindingIdentity & {
 	readonly conversation: string;
 };
 
-export type CapturedSelection = {
-	readonly path: string;
-	readonly text: string;
-	readonly startLine: number;
-	readonly endLine: number;
-	/** False when the snapshot only names the open file: no range is selected and `text` is empty. */
-	readonly hasSelection: boolean;
-};
+export type CapturedSelection = SelectionPreview & { readonly text: string };
 
 export type SelectionEvent = BindingIdentity & {
 	readonly generation: number;

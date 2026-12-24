@@ -25,6 +25,12 @@ const text = (key: string, params?: Record<string, unknown>) => {
 };
 
 void describe("IDE status label", () => {
+	void it("lists all selected ranges beside the file", () => {
+		assert.equal(
+			statusDetail({ connected: true, lines: 6, path: "package.json", rangeLabel: "L31,L35-L38,L42" }, text),
+			"package.json#L31,L35-L38,L42",
+		);
+	});
 	void it("keeps a dimmed icon when nothing is connected", () => {
 		assert.equal(statusButtonText({ connected: false, lines: 4 }), "");
 		assert.equal(statusDetail({ connected: false, lines: 4, path: "src/app.ts" }, text), "No IDE is connected");
@@ -35,13 +41,11 @@ void describe("IDE status label", () => {
 		assert.equal(statusButtonText({ connected: true, lines: 1 }), "\u21e1");
 		assert.equal(statusButtonText({ connected: true, lines: 3 }), "3\u21e1");
 		assert.equal(
-			statusDetail({ connected: true, lines: 3, path: "src/app.ts", startLine: 10, endLine: 12 }, text),
+			statusDetail({ connected: true, lines: 3, path: "src/app.ts", rangeLabel: "L10-L12" }, text),
 			"src/app.ts#L10-L12",
 		);
 		assert.equal(
-			statusDetail({ connected: true, lines: 3, path: "src/app.ts", startLine: 10, endLine: 12 }, text).includes(
-				"const",
-			),
+			statusDetail({ connected: true, lines: 3, path: "src/app.ts", rangeLabel: "L10-L12" }, text).includes("const"),
 			false,
 		);
 	});
@@ -63,10 +67,7 @@ void describe("IDE status label", () => {
 
 	void it("shows only the open file when no line is selected", () => {
 		assert.equal(statusButtonText({ connected: true, lines: 0, path: "AGENTS.md" }), "\u21e1");
-		assert.equal(
-			statusDetail({ connected: true, lines: 0, path: "AGENTS.md", startLine: 1, endLine: 1 }, text),
-			"AGENTS.md",
-		);
+		assert.equal(statusDetail({ connected: true, lines: 0, path: "AGENTS.md", rangeLabel: "" }, text), "AGENTS.md");
 	});
 });
 

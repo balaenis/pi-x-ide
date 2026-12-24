@@ -16,9 +16,8 @@ const pi = ids.workspace("pi");
 const selection: CapturedSelection = {
 	path: "src/app.ts",
 	text: "const value = 1;",
-	startLine: 10,
-	endLine: 12,
-	hasSelection: true,
+	lines: 3,
+	rangeLabel: "L10-L12",
 };
 
 const model: {
@@ -64,7 +63,7 @@ void it("shows the relative path and line range and lets the person dismiss it",
 void it("shows no chip when only a file is open and no line is selected", async () => {
 	page = await open();
 	reset({
-		selection: { path: "AGENTS.md", text: "", startLine: 1, endLine: 1, hasSelection: false },
+		selection: { path: "AGENTS.md", text: "", lines: 0, rangeLabel: "" },
 		autoAttach: true,
 	});
 	page.render(<Field />);

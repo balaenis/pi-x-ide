@@ -5,6 +5,7 @@ export type StatusLabel = {
 	readonly connected: boolean;
 	readonly lines: number;
 	readonly path?: string;
+	readonly rangeLabel?: string;
 	readonly attach?: IdeAttachState;
 };
 
@@ -30,17 +31,8 @@ export function statusAttachLabel(attach: IdeAttachState, text: StatusText): str
 }
 
 /** Hover text: connection state, or the file and line range. Never the selection body. */
-export function statusDetail(
-	status: StatusLabel & { readonly path?: string; readonly startLine?: number; readonly endLine?: number },
-	text: StatusText,
-): string {
+export function statusDetail(status: StatusLabel, text: StatusText): string {
 	if (!status.connected) return text("statusDisconnected");
-	if (status.path === undefined || status.startLine === undefined || status.endLine === undefined) {
-		return text("statusConnected");
-	}
-	// An open file without a selected range names the file alone, never a line it did not select.
-	if (status.lines <= 0) return status.path;
-	const range =
-		status.startLine === status.endLine ? `L${status.startLine}` : `L${status.startLine}-L${status.endLine}`;
-	return `${status.path}#${range}`;
+	if (status.path === undefined) return text("statusConnected");
+	return status.rangeLabel ? `${status.path}#${status.rangeLabel}` : status.path;
 }
