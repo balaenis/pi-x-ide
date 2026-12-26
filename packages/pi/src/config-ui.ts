@@ -19,7 +19,11 @@ import {
   type ConfigScope,
   type IdeConfigSettings,
 } from "../../../src/shared/config.js";
-import { DEFAULT_STATUS_DISPLAY, STATUS_DISPLAY_VALUES, type StatusDisplay } from "../../../src/shared/config-options.js";
+import {
+  DEFAULT_STATUS_DISPLAY,
+  STATUS_DISPLAY_VALUES,
+  type StatusDisplay,
+} from "../../../src/shared/config-options.js";
 import { logExtensionError } from "../../../src/shared/errors.js";
 import type { PiIdeRuntime } from "./state.js";
 import { updateIdeUi } from "./ui.js";

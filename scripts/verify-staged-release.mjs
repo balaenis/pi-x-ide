@@ -52,7 +52,9 @@ async function main() {
   if (tagged && identity.root !== tagged) {
     throw new Error(`root version ${identity.root} does not match release tag v${tagged}`);
   }
-  console.log(`Staged release ${identity.stagedName}@${identity.stagedVersion} matches ${tagged ? `v${tagged}` : "the root version"}`);
+  console.log(
+    `Staged release ${identity.stagedName}@${identity.stagedVersion} matches ${tagged ? `v${tagged}` : "the root version"}`,
+  );
 }
 
 function run(command, args, cwd) {

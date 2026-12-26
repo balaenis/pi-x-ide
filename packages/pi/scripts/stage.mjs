@@ -50,22 +50,15 @@ const PI_METADATA = {
   extensions: ["./dist/src/pi/index.js"],
 };
 
-const PUBLIC_KEYWORDS = [
-  "pi-package",
-  "pi",
-  "ide",
-  "vscode",
-  "zed",
-  "neovim",
-  "nvim",
-  "jetbrains",
-  "intellij",
-  "idea",
-];
+const PUBLIC_KEYWORDS = ["pi-package", "pi", "ide", "vscode", "zed", "neovim", "nvim", "jetbrains", "intellij", "idea"];
 
 export function rewriteCliSource(source, filePath) {
   const rewritten = source.replaceAll(/(["'])(?:\.\.\/){3}src\/(shared|core)\//g, "$1../$2/");
-  if (rewritten.includes("../../../src/") || rewritten.includes("packages/pi-roam") || rewritten.includes("workspace:")) {
+  if (
+    rewritten.includes("../../../src/") ||
+    rewritten.includes("packages/pi-roam") ||
+    rewritten.includes("workspace:")
+  ) {
     throw new Error(`CLI publish source still points outside the legacy tree: ${filePath}`);
   }
   return rewritten;
@@ -121,10 +114,20 @@ async function main() {
   await cp(join(REPO_ROOT, "src/shared"), join(PUBLISH_SRC, "shared"), { recursive: true });
   await rewriteCliTree(join(PACKAGE_ROOT, "src"), join(PUBLISH_SRC, "pi"));
 
-  await runCommand(process.execPath, [join(REPO_ROOT, "node_modules/typescript/lib/tsc.js"), "-p", "tsconfig.publish.json"], PACKAGE_ROOT);
   await runCommand(
     process.execPath,
-    [join(PACKAGE_ROOT, "scripts/build-pi-entry.mjs"), "--entry", join(PACKAGE_ROOT, "src/index.ts"), "--out", join(STAGING_ROOT, "dist/src/pi")],
+    [join(REPO_ROOT, "node_modules/typescript/lib/tsc.js"), "-p", "tsconfig.publish.json"],
+    PACKAGE_ROOT,
+  );
+  await runCommand(
+    process.execPath,
+    [
+      join(PACKAGE_ROOT, "scripts/build-pi-entry.mjs"),
+      "--entry",
+      join(PACKAGE_ROOT, "src/index.ts"),
+      "--out",
+      join(STAGING_ROOT, "dist/src/pi"),
+    ],
     REPO_ROOT,
   );
 
@@ -186,7 +189,9 @@ async function assertStagedModules(stagingRoot) {
     return name.endsWith(".ts") || name.endsWith(".map") || name.includes("metafile") || name.startsWith(".env");
   });
   if (forbidden.length > 0) {
-    throw new Error(`Staging contains development files: ${forbidden.map((file) => relative(stagingRoot, file)).join(", ")}`);
+    throw new Error(
+      `Staging contains development files: ${forbidden.map((file) => relative(stagingRoot, file)).join(", ")}`,
+    );
   }
 }
 

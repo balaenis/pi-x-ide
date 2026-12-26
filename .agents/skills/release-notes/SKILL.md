@@ -48,15 +48,15 @@ Return only the Markdown body. Use these section headings in this order, and omi
 
 ### Features
 
-* **Short outcome name:** What users can now do, plus any required action or limit. (abc1234, def5678)
+- **Short outcome name:** What users can now do, plus any required action or limit. (abc1234, def5678)
 
 ### Improvements
 
-* **Short outcome name:** What existing behavior is better. (abc1234)
+- **Short outcome name:** What existing behavior is better. (abc1234)
 
 ### Bug Fixes
 
-* **Short outcome name:** What was broken in the previous release and now works. (abc1234)
+- **Short outcome name:** What was broken in the previous release and now works. (abc1234)
 
 Start each bullet with a short, bold, user-facing name followed by a colon. Keep the description in one paragraph, then put the parenthesized hashes at the very end. Match the user's requested language, or the project's user-facing language by default.
 
