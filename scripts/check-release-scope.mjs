@@ -58,7 +58,12 @@ export async function planFixture(name, root = REPO_ROOT) {
       },
     ],
   );
-  const manifest = await Manifest.fromManifest(scm, "main", "release-please-config.json", ".release-please-manifest.json");
+  const manifest = await Manifest.fromManifest(
+    scm,
+    "main",
+    "release-please-config.json",
+    ".release-please-manifest.json",
+  );
   const pullRequests = await manifest.buildPullRequests();
   return pullRequests.map((pullRequest) => ({
     version: pullRequest.version?.toString(),
@@ -101,7 +106,9 @@ async function main() {
   if (fixture === "roam-only" && candidates.length !== 0) {
     throw new Error(`Roam-only history opened ${candidates.length} release candidate(s)`);
   }
-  console.log(JSON.stringify({ fixture, candidates: candidates.map(({ version, tag, title }) => ({ version, tag, title })) }));
+  console.log(
+    JSON.stringify({ fixture, candidates: candidates.map(({ version, tag, title }) => ({ version, tag, title })) }),
+  );
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

@@ -10,7 +10,10 @@ const STAGE_SCRIPT = join(TEST_DIR, "../../../../packages/pi/scripts/stage.mjs")
 
 interface StageModule {
   rewriteCliSource: (source: string, filePath: string) => string;
-  createPublicManifest: (rootManifest: Record<string, unknown>, cliManifest: Record<string, unknown>) => {
+  createPublicManifest: (
+    rootManifest: Record<string, unknown>,
+    cliManifest: Record<string, unknown>,
+  ) => {
     name: string;
     version: string;
     main: string;

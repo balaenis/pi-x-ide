@@ -41,10 +41,16 @@ async function loadVerify(): Promise<{
 }
 
 async function loadStage(): Promise<{
-  createPublicManifest: (rootManifest: { version: string }, cliManifest: { version?: string }) => { name: string; version: string };
+  createPublicManifest: (
+    rootManifest: { version: string },
+    cliManifest: { version?: string },
+  ) => { name: string; version: string };
 }> {
   return import(pathToFileURL(join(ROOT, "packages/pi/scripts/stage.mjs")).href) as Promise<{
-    createPublicManifest: (rootManifest: { version: string }, cliManifest: { version?: string }) => { name: string; version: string };
+    createPublicManifest: (
+      rootManifest: { version: string },
+      cliManifest: { version?: string },
+    ) => { name: string; version: string };
   }>;
 }
 
@@ -136,7 +142,8 @@ void test("a CLI fix stages the next public version from the root package alone"
 
 void test("a CLI fix mixed with Roam still opens one root candidate", async () => {
   const { planFixture } = await loadCheck();
-  const currentVersion = (JSON.parse(await readFile(join(ROOT, "package.json"), "utf8")) as { version: string }).version;
+  const currentVersion = (JSON.parse(await readFile(join(ROOT, "package.json"), "utf8")) as { version: string })
+    .version;
   const candidates = await planFixture("cli-fix-with-roam", ROOT);
   assert.equal(candidates.length, 1);
   assert.notEqual(candidates[0]?.version, currentVersion);
@@ -151,7 +158,8 @@ void test("a lockfile fix is not excluded from the root release", async () => {
 
 void test("older eligible root and CLI fixes still open one candidate after a newer Roam commit", async () => {
   const { planFixture } = await loadCheck();
-  const currentVersion = (JSON.parse(await readFile(join(ROOT, "package.json"), "utf8")) as { version: string }).version;
+  const currentVersion = (JSON.parse(await readFile(join(ROOT, "package.json"), "utf8")) as { version: string })
+    .version;
   const candidates = await planFixture("history", ROOT);
   assert.equal(candidates.length, 1);
   assert.notEqual(candidates[0]?.version, currentVersion);
