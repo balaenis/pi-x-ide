@@ -5,8 +5,7 @@
 
 ### Bug Fixes
 
-* **vscode:** write the VSIX with the extension's own name ([c6d31a7](https://github.com/balaenis/pi-x-ide/commit/c6d31a7c4425d732464a6c391338dd5ef6f424ba))
-* **vscode:** write the VSIX with the extension's own name ([afd0244](https://github.com/balaenis/pi-x-ide/commit/afd0244c09c21d3cb2140af9a1b08a99415ee73d))
+- **VS Code extension VSIX packaging:** Packaging the VS Code extension from the workspace no longer fails with a missing `dist/@pi-x-ide/` directory error; `vsce package` now outputs `pi-x-ide-<version>.vsix` directly into `ide-plugins/vscode/dist/` using the extension's own name and version. (afd0244)
 
 ## [1.22.0](https://github.com/balaenis/pi-x-ide/compare/v1.21.0...v1.22.0) (2026-12-26)
 
