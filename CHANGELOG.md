@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.22.1](https://github.com/balaenis/pi-x-ide/compare/v1.22.0...v1.22.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **vscode:** write the VSIX with the extension's own name ([c6d31a7](https://github.com/balaenis/pi-x-ide/commit/c6d31a7c4425d732464a6c391338dd5ef6f424ba))
+* **vscode:** write the VSIX with the extension's own name ([afd0244](https://github.com/balaenis/pi-x-ide/commit/afd0244c09c21d3cb2140af9a1b08a99415ee73d))
+
 ## [1.22.0](https://github.com/balaenis/pi-x-ide/compare/v1.21.0...v1.22.0) (2026-12-26)
 
 
