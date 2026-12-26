@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.22.0](https://github.com/balaenis/pi-x-ide/compare/v1.21.0...v1.22.0) (2026-12-26)
+
+
+### Features
+
+* **pi-roam:** add private Pi Roam adapter ([320af3f](https://github.com/balaenis/pi-x-ide/commit/320af3f3aac460b9530a30794a0d9d8b2ef15a54))
+* **pi-roam:** add project-level IDE selection ([3a11c84](https://github.com/balaenis/pi-x-ide/commit/3a11c84d6ec3defe621f3ce8b80f6c37135d8b4a))
+* **pi-roam:** add selection context support ([c09e541](https://github.com/balaenis/pi-x-ide/commit/c09e541efa7e0f9bdc96ce4719918e9681093939))
+* **pi-roam:** auto-connect the only matching IDE per working folder ([2b00554](https://github.com/balaenis/pi-x-ide/commit/2b0055453bc8ccce4c890e88796ea52692b562be))
+* **pi-roam:** mark a selection sent after its first request ([a0b9809](https://github.com/balaenis/pi-x-ide/commit/a0b980955fe28c233e554cbe9114117aea94869f))
+* **pi-roam:** persist and replay selection blocks ([2b6d7d6](https://github.com/balaenis/pi-x-ide/commit/2b6d7d607ac23a902fb8cfd91933f795bc549271))
+* **skills:** add release notes skill ([a39c0ed](https://github.com/balaenis/pi-x-ide/commit/a39c0eddfb710ff8421cdcbd30b6bc5fa9e722e6))
+
+
+### Bug Fixes
+
+* **pi-roam:** align selection context with the CLI reminder ([dee70b3](https://github.com/balaenis/pi-x-ide/commit/dee70b350a5ba5dd193aa69c21ff9d093ad44795))
+* stage public releases from the root version only ([c07524f](https://github.com/balaenis/pi-x-ide/commit/c07524f255d71ebbe8e995e28540a88c7d5401d9))
+
 ## [1.21.0](https://github.com/balaenis/pi-x-ide/compare/v1.20.2...v1.21.0) (2026-12-21)
 
 
