@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "release-notes": {
+      "commit": "e76bb63c766a070daaa8beefd090cc1f4ba0d51e",
+      "computedHash": "e727930a51bc01e9534425381235da4dd6359b8c179af5456e3c856d6234a736",
+      "skillPath": "skills/release-notes/SKILL.md",
+      "source": "pzyyll/my-agent",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
