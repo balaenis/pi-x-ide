@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.22.0](https://github.com/balaenis/pi-x-ide/compare/v1.21.0...v1.22.0) (2026-12-26)
+
+
+### Features
+
+* **Pi Roam IDE connections:** The private Pi Roam adapter in `packages/pi-roam` connects conversations to a local IDE, both on the project start screen (for the project's saved default folder) and in existing sessions. It connects automatically when exactly one local IDE matches the working folder; if several match, click the IDE icon to choose one. Your sessions in the same working folder share this connection, and switching IDEs or disconnecting applies to all of them. After a manual disconnect, select an IDE to reconnect; a server restart also clears connections. This adapter is not included in the public `pi-x-ide` npm package, must be built from the repository, and requires separate approval before installation. Remote IDE hosts are not supported. (320af3f, 2b00554, 3a11c84)
+* **Pi Roam IDE context:** Pi Roam sends the connected IDE's selected code, or the open file when nothing is selected, to the model at the first model request for your message, without changing your draft or stored message. Each conversation sends a given selection once; select new text, or clear and reselect it, to send it again. Later requests reuse the saved context, including after the session worker restarts, unless the message was edited or removed by compaction. The IDE icon shows an arrow for pending context and a check after it is sent, with a count when multiple lines are selected; hover over it to see the file and all selected ranges. Each message uses only its author's IDE connection, but other participants in a shared session can see code that the model quotes in a reply, so clear the selection or disconnect before sending sensitive material. (c09e541, a0b9809, 2b6d7d6, dee70b3, faa1e81, b62a9ba, c0feb64)
+
 ## [1.21.0](https://github.com/balaenis/pi-x-ide/compare/v1.20.2...v1.21.0) (2026-12-21)
 
 
