@@ -1,7 +1,7 @@
 {
   "name": "@pi-x-ide/workspace",
   "private": true,
-  "version": "1.22.0",
+  "version": "1.22.1",
   "description": "Pi extension package for IDE selection context integration.",
   "keywords": [
     "pi-package",

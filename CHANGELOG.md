@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.22.1](https://github.com/balaenis/pi-x-ide/compare/v1.22.0...v1.22.1) (2026-12-26)
+
+
+### Bug Fixes
+
+- **VS Code extension VSIX packaging:** Packaging the VS Code extension from the workspace no longer fails with a missing `dist/@pi-x-ide/` directory error; `vsce package` now outputs `pi-x-ide-<version>.vsix` directly into `ide-plugins/vscode/dist/` using the extension's own name and version. (afd0244)
+
 ## [1.22.0](https://github.com/balaenis/pi-x-ide/compare/v1.21.0...v1.22.0) (2026-12-26)
 
 
