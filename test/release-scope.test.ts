@@ -175,6 +175,7 @@ void test("staged release verification accepts one version and rejects a mismatc
     stagedVersion: "0.0.0",
     vscode: "0.0.0",
     jetbrains: "0.0.0",
+    winc: "0.0.0",
     shared: "0.0.0",
   };
   assert.doesNotThrow(() => assertReleaseIdentity(identity, "0.0.0"));

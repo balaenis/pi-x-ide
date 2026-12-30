@@ -4,7 +4,7 @@
 
 > 用于 IDE 选区上下文集成的 Pi 扩展包。
 
-自动将 VS Code、Zed、Neovim 和 JetBrains IDE 中当前打开或选中的文件与文本范围附加到 Pi TUI，并作为对话上下文提交给 LLM。
+自动将 VS Code、Zed、Neovim、JetBrains 和 Winc 中当前打开或选中的文件与文本范围附加到 Pi TUI，并作为对话上下文提交给 LLM。
 
 <img width="3822" height="2010" alt="pi-x-ide-guide" src="https://github.com/user-attachments/assets/70abe40d-e4ac-4c2e-aca7-80d2e7867945" />
 
@@ -36,6 +36,7 @@ pi
 - [在 Zed 中使用](docs/zh-CN/how-to/install-zed.md)
 - [安装 Neovim 插件](docs/zh-CN/how-to/install-neovim.md)
 - [安装 JetBrains 插件](docs/zh-CN/how-to/install-jetbrains.md)
+- [安装 Winc 插件](docs/zh-CN/how-to/install-winc.md)
 - [在 WSL2 中使用](docs/zh-CN/how-to/use-wsl2.md)
 - [排查连接问题](docs/zh-CN/how-to/troubleshoot-connection.md)
 - [安装 Pi Roam 适配器](docs/zh-CN/how-to/install-pi-roam.md)

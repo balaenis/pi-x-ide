@@ -15,6 +15,11 @@
         {
           "type": "generic",
           "path": "src/shared/version.ts"
+        },
+        {
+          "type": "json",
+          "path": "ide-plugins/winc/plugin.json",
+          "jsonpath": "$.version"
         }
       ]
     }

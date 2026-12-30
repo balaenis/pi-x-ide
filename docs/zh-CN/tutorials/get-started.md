@@ -3,7 +3,7 @@
 本教程带你从全新安装走到第一次把 IDE 选区送进 LLM 对话。大约 5 分钟，以 VS Code 为例 - Cursor 和 Windsurf 流程相同。
 
 > 已经装好了，只想附加选区？直接跳到 [附加选区并对话](#第-5-步附加选区并对话)。
-> 用其他编辑器？Zed、Neovim、JetBrains 的安装见 [操作指南](../how-to/)。
+> 用其他编辑器？Zed、Neovim、JetBrains、Winc 的安装见 [操作指南](../how-to/)。
 
 ## 你将学到
 
@@ -85,7 +85,7 @@ Pi 加载 `pi-x-ide` 并查找 IDE 连接。当终端工作目录位于某个 ID
 
 ## 下一步
 
-- [安装其他编辑器](../how-to/) - Zed、Neovim 或 JetBrains。
+- [安装其他编辑器](../how-to/) - Zed、Neovim、JetBrains 或 Winc。
 - [在 WSL2 中使用](../how-to/use-wsl2.md) - Pi 在 WSL，IDE 在 Windows。
 - [配置参考](../reference/configuration.md) - 环境变量、快捷键、`fixPrompt` 和 `status_display`。
 - [`/ide` 命令参考](../reference/commands.md) - 在 TUI 中管理连接。

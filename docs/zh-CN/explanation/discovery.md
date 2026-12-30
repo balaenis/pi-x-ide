@@ -15,6 +15,7 @@ Pi 通过 **lock file** 发现 IDE 连接：每个运行中的 IDE 插件写入�
 - `vscode-12345-48123.lock`
 - `nvim-98765-50001.lock`
 - `jetbrains-4242-51234.lock`
+- `winc-32100-52345.lock`
 
 lock file 包含 IDE 来源、WebSocket host 和 port、auth token、workspace 文件夹、进程 PID 和时间戳。写入方先写临时文件再原子 rename；目录权限 `0700`，文件权限 `0600`。
 
@@ -37,7 +38,7 @@ lock file 是临时的。Pi 先解析每个 lock，再应用过期策略。当 P
 - **WSL Windows lock：** 当 lock 为 `runningInWindows: true` 且 Pi 在 WSL 中运行时，TCP 可达性是权威依据。可达则保留，不可达则删除。
 - **格式错误：** 无法解析的文件会被删除。
 
-VS Code、Neovim 和 JetBrains 在活动期间每 15 分钟刷新自己拥有的 lock。刷新会保留端点身份和 auth token，并更新新鲜度数据。若生产者仍在运行时文件被删除，lock 可能直到下一次心跳才重新出现。
+VS Code、Neovim、JetBrains 和 Winc 在活动期间每 15 分钟刷新自己拥有的 lock。刷新会保留端点身份和 auth token，并更新新鲜度数据。若生产者仍在运行时文件被删除，lock 可能直到下一次心跳才重新出现。
 
 Zed 不写入这种 lock file。Pi 从 SQLite 读取 Zed 状态。
 

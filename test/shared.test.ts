@@ -348,6 +348,11 @@ void test("validates lock file content", () => {
     ide: "jetbrains",
     name: "Pi x IDE",
   });
+  assert.deepEqual(parseLockFileContent(JSON.stringify({ ...lock, ide: "winc", name: "Winc" })), {
+    ...lock,
+    ide: "winc",
+    name: "Winc",
+  });
   assert.equal(parseLockFileContent(JSON.stringify({ ...lock, ide: "helix" })), undefined);
   assert.equal(parseLockFileContent(JSON.stringify({ ...lock, port: 99999 })), undefined);
   assert.equal(parseLockFileContent(JSON.stringify({ ...lock, port: 0 })), undefined);
@@ -430,6 +435,14 @@ void test("validates jetbrains lock file content", () => {
 void test("validates nvim editor selection snapshots", () => {
   assert.equal(isEditorSelectionSnapshot({ ...snapshot, source: "nvim" }), true);
   assert.equal(isEditorSelectionSnapshot({ ...snapshot, source: "helix" }), false);
+});
+
+void test("validates winc editor selection snapshots", () => {
+  assert.equal(isEditorSelectionSnapshot({ ...snapshot, source: "winc" }), true);
+  assert.equal(
+    isEditorSelectionSnapshot({ source: "winc", filePath: "/repo/src/main.ts", workspaceFolder: "/repo", ranges: [] }),
+    true,
+  );
 });
 
 void test("validates jetbrains editor selection snapshots", () => {

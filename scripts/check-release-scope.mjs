@@ -78,6 +78,7 @@ export async function versionsAfterUpdates(updates, root = REPO_ROOT) {
     "package.json",
     "ide-plugins/vscode/package.json",
     "ide-plugins/jetbrains/gradle.properties",
+    "ide-plugins/winc/plugin.json",
     "src/shared/version.ts",
   ];
   const versions = {};
@@ -95,7 +96,7 @@ export async function versionsAfterUpdates(updates, root = REPO_ROOT) {
 }
 
 function readVersion(path, content) {
-  if (path.endsWith("package.json")) return JSON.parse(content).version;
+  if (path.endsWith("package.json") || path.endsWith("plugin.json")) return JSON.parse(content).version;
   if (path.endsWith("gradle.properties")) return content.match(/^pluginVersion=(.+)$/m)?.[1];
   return content.match(/PI_X_IDE_VERSION = "([^"]+)"/)?.[1];
 }

@@ -8,7 +8,7 @@ full specification, see [`docs/specs/ide-protocol.md`](../specs/ide-protocol.md)
 
 - **Directory:** `~/.pi/pi-x-ide/lock/` (mode `0700`)
 - **Naming:** `<ide>-<pid>-<port>.lock` - for example `vscode-12345-48123.lock`,
-  `nvim-98765-50001.lock`, `jetbrains-4242-51234.lock`
+  `nvim-98765-50001.lock`, `jetbrains-4242-51234.lock`, `winc-32100-52345.lock`
 - **Permissions:** files are mode `0600`, written atomically (temp file + rename)
 
 A lock file advertises the WebSocket endpoint, an auth token, workspace folders,
@@ -42,13 +42,14 @@ notification.
 | Method                     | Sent when                                                            |
 | -------------------------- | -------------------------------------------------------------------- |
 | `selection_changed`        | The active editor or selection changes.                              |
-| `selection_cleared`        | There is no active local text editor (JetBrains).                    |
+| `selection_cleared`        | There is no active local text editor (JetBrains, Winc).              |
 | `at_mentioned`             | The user invokes an IDE attach-selection command.                    |
 | `diagnostic_fix_requested` | The user picks a Pi Quick Fix on a diagnostic (VS Code-family only). |
 
 Line and character offsets are zero-based, matching VS Code/LSP. Neovim converts
 byte columns to UTF-16 character offsets; JetBrains derives character offsets from
-UTF-16 code-unit counts.
+UTF-16 code-unit counts; Winc converts 1-based Unicode-scalar columns to
+UTF-16 character offsets.
 
 ## TUI behavior
 

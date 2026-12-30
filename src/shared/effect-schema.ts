@@ -29,7 +29,7 @@ export const SelectionRangeSchema = Schema.Struct({
   }),
 });
 
-export const IdeSourceSchema = Schema.Literal("vscode", "zed", "nvim", "jetbrains", "unknown");
+export const IdeSourceSchema = Schema.Literal("vscode", "zed", "nvim", "jetbrains", "winc", "unknown");
 
 export const IdeLockFileSchema = Schema.Struct({
   version: Schema.Literal(1),

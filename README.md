@@ -5,7 +5,7 @@
 > Pi extension package for IDE selection context integration.
 
 Automatically attaches the currently opened or selected file and text range from
-VS Code, Zed, Neovim, and JetBrains IDEs to the Pi TUI, submitting them as
+VS Code, Zed, Neovim, JetBrains, and Winc to the Pi TUI, submitting them as
 conversation context to the LLM.
 
 <img width="3822" height="2010" alt="pi-x-ide-guide" src="https://github.com/user-attachments/assets/70abe40d-e4ac-4c2e-aca7-80d2e7867945" />
@@ -42,6 +42,7 @@ It is not published with `pi-x-ide` and it does not change the IDE protocol.
 - [Use with Zed](docs/how-to/install-zed.md)
 - [Install the Neovim plugin](docs/how-to/install-neovim.md)
 - [Install the JetBrains plugin](docs/how-to/install-jetbrains.md)
+- [Install the Winc plugin](docs/how-to/install-winc.md)
 - [Use over WSL2](docs/how-to/use-wsl2.md)
 - [Troubleshoot a missing connection](docs/how-to/troubleshoot-connection.md)
 - [Install the Pi Roam adapter](docs/how-to/install-pi-roam.md)

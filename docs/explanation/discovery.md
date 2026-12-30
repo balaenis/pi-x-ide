@@ -19,6 +19,7 @@ Each file is named `<ide>-<pid>-<port>.lock`, for example:
 - `vscode-12345-48123.lock`
 - `nvim-98765-50001.lock`
 - `jetbrains-4242-51234.lock`
+- `winc-32100-52345.lock`
 
 A lock file contains the IDE source, WebSocket host and port, an auth token, the
 workspace folders, the process PID, and timestamps. Writers create a temp file and
@@ -56,8 +57,8 @@ When Pi proves that a producer is live, it keeps the lock at any age.
   unreachable lock.
 - **Malformed:** unparseable files are removed.
 
-VS Code, Neovim, and JetBrains refresh owned locks every 15 minutes while they
-are active. Refresh keeps the endpoint identity and the auth token, and it updates
+VS Code, Neovim, JetBrains, and Winc refresh owned locks every 15 minutes while
+they are active. Refresh keeps the endpoint identity and the auth token, and it updates
 freshness data. If the file is deleted while the producer is still active, the
 lock can stay missing until the next heartbeat.
 

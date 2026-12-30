@@ -13,6 +13,7 @@
   "ignorePatterns": [
     "dist/",
     "ide-plugins/nvim/bin/",
+    "ide-plugins/winc/main.cjs",
     "ide-plugins/vscode/out/",
     "ide-plugins/vscode/dist/",
     "ide-plugins/jetbrains/.gradle/",

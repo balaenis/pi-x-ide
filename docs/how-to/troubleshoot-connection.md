@@ -24,11 +24,13 @@ The IDE plugin writes a lock file to `~/.pi/pi-x-ide/lock/`. List the directory:
 ls -l ~/.pi/pi-x-ide/lock
 ```
 
-You should see a file like `vscode-12345-48123.lock`, `nvim-98765-50001.lock`, or
-`jetbrains-4242-51234.lock`.
+You should see a file like `vscode-12345-48123.lock`, `nvim-98765-50001.lock`,
+`jetbrains-4242-51234.lock`, or `winc-32100-52345.lock`.
 
 - **No file at all:** the IDE extension is not running. Reload the IDE window or
-  restart the IDE. For VS Code, run **Developer: Reload Window**.
+  restart the IDE. For VS Code, run **Developer: Reload Window**. For Winc,
+  check that **Pi × IDE** is enabled and approve its permissions, then inspect
+  the plugin output log through the command palette.
 - **File exists but Pi did not connect:** continue to step 3.
 
 ## 3. Check the working directory match
@@ -58,8 +60,8 @@ If a previous IDE instance crashed, its lock file may linger. Pi keeps a lock wh
 authoritative PID or WSL TCP liveness succeeds. Pi uses age-only cleanup only when
 authoritative liveness is unavailable or disabled.
 
-An active VS Code, Neovim, or JetBrains producer normally recreates an externally
-deleted lock on its next 15-minute heartbeat. For the mechanism, see
+An active VS Code, Neovim, JetBrains, or Winc producer normally recreates an
+externally deleted lock on its next 15-minute heartbeat. For the mechanism, see
 [How discovery works](../explanation/discovery.md).
 
 Confirm the IDE is stopped before you delete lock files manually:

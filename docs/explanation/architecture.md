@@ -8,11 +8,11 @@ message shapes and field semantics, see the
 
 ## The three roles
 
-| Role             | Who                                                              | Responsibility                                                                   |
-| ---------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| **IDE plugin**   | VS Code extension, JetBrains plugin, Neovim Lua plugin + sidecar | Observe the active editor and selection, expose them over a local WebSocket.     |
-| **Lock file**    | Written by the IDE plugin, read by Pi                            | Advertise the WebSocket endpoint (host, port, auth token) and workspace folders. |
-| **Pi extension** | `pi-x-ide` loaded into the Pi TUI                                | Discover lock files, connect, receive selections, inject them as LLM context.    |
+| Role             | Who                                                                                        | Responsibility                                                                   |
+| ---------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| **IDE plugin**   | VS Code extension, JetBrains plugin, Neovim Lua plugin + sidecar, Winc code plugin process | Observe the active editor and selection, expose them over a local WebSocket.     |
+| **Lock file**    | Written by the IDE plugin, read by Pi                                                      | Advertise the WebSocket endpoint (host, port, auth token) and workspace folders. |
+| **Pi extension** | `pi-x-ide` loaded into the Pi TUI                                                          | Discover lock files, connect, receive selections, inject them as LLM context.    |
 
 Zed is the exception: it has no plugin, so Pi reads Zed's local state database
 directly. See [Why each editor connects differently](#why-each-editor-connects-differently).
@@ -24,7 +24,7 @@ User selects text in the IDE
         │
         ▼
 ┌──────────────────────────────────────────────────────────┐
-│ IDE plugin (VS Code / JetBrains / Neovim sidecar)        │
+│ IDE plugin (VS Code / JetBrains / Neovim / Winc)         │
 │                                                          │
 │  Captures editor + selection, broadcasts a               │
 │  JSON-RPC "selection_changed" notification.              │
@@ -64,12 +64,13 @@ is private. It is not part of the `pi-x-ide` npm release.
 
 Each IDE's extension API dictates the transport.
 
-| Editor        | Mechanism                                  | Reason                                                                                                                                                               |
-| ------------- | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **VS Code**   | WebSocket server inside the extension host | Rich extension API: `onDidChangeTextEditorSelection`, file-system access, terminal creation. A lightweight server runs in-process — no separate process needed.      |
-| **JetBrains** | WebSocket server inside the IDE process    | Same rationale: the `com.intellij` API provides editor listeners and project-service lifecycle. The Kotlin plugin runs the server in-process.                        |
-| **Neovim**    | Separate **sidecar** process               | Lua cannot run a WebSocket server natively. The sidecar is a standalone process that talks to Neovim over stdin/stdout (JSON lines) and exposes the WebSocket to Pi. |
-| **Zed**       | **Pi-side SQLite polling**                 | Zed has no extension API. It stores editor state in a local SQLite database, which Pi reads directly every second. The polling runs on the Pi side, not in Zed.      |
+| Editor        | Mechanism                                       | Reason                                                                                                                                                                           |
+| ------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **VS Code**   | WebSocket server inside the extension host      | Rich extension API: `onDidChangeTextEditorSelection`, file-system access, terminal creation. A lightweight server runs in-process — no separate process needed.                  |
+| **JetBrains** | WebSocket server inside the IDE process         | Same rationale: the `com.intellij` API provides editor listeners and project-service lifecycle. The Kotlin plugin runs the server in-process.                                    |
+| **Neovim**    | Separate **sidecar** process                    | Lua cannot run a WebSocket server natively. The sidecar is a standalone process that talks to Neovim over stdin/stdout (JSON lines) and exposes the WebSocket to Pi.             |
+| **Zed**       | **Pi-side SQLite polling**                      | Zed has no extension API. It stores editor state in a local SQLite database, which Pi reads directly every second. The polling runs on the Pi side, not in Zed.                  |
+| **Winc**      | WebSocket server in the **code plugin process** | Winc runs plugin code only as a child process over stdin/stdout JSON-RPC, never inside the Winc process. The plugin process hosts the WebSocket server and writes the lock file. |
 
 ### The Neovim sidecar
 
@@ -100,6 +101,21 @@ Pi reads Zed's state database directly (`packages/pi/src/zed.ts`). On each poll 
    `editors` tables.
 3. Score candidates by workspace match and pick the best.
 4. Convert UTF-8 byte offsets to VS Code/LSP-style line/character positions.
+
+### Winc code plugin
+
+Winc never runs plugin code in the editor process. A code plugin is a child
+process that exchanges JSON-RPC messages with Winc over stdin/stdout using
+LSP-style `Content-Length` framing. The Winc plugin in `ide-plugins/winc/`
+(bundled from `src/winc/`) is that child process: it receives document and
+selection events from Winc and hosts the same authenticated WebSocket server as
+the other integrations.
+
+The plugin sends `winc/watchSelection` and converts Winc's 1-based
+Unicode-scalar line and column positions into Pi's 0-based lines and UTF-16
+character offsets. When its cached document revision does not match a selection
+event, or when the user runs the attach action, it requests a fresh snapshot
+with `winc/getEditor`.
 
 ## Startup and the TUI event loop
 

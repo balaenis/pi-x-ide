@@ -6,7 +6,7 @@ export const PROTOCOL_VERSION = 1;
 export const AUTH_HEADER = "x-pi-x-ide-authorization";
 export const LOCK_FILE_EXTENSION = ".lock";
 
-export type IdeSource = "vscode" | "zed" | "nvim" | "jetbrains" | "unknown";
+export type IdeSource = "vscode" | "zed" | "nvim" | "jetbrains" | "winc" | "unknown";
 export type Transport = "ws";
 
 export interface IdeLockFile {

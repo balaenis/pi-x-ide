@@ -21,9 +21,9 @@ IDE 插件把 lock file 写到 `~/.pi/pi-x-ide/lock/`。列出目录：
 ls -l ~/.pi/pi-x-ide/lock
 ```
 
-应看到类似 `vscode-12345-48123.lock`、`nvim-98765-50001.lock` 或 `jetbrains-4242-51234.lock` 的文件。
+应看到类似 `vscode-12345-48123.lock`、`nvim-98765-50001.lock`、`jetbrains-4242-51234.lock` 或 `winc-32100-52345.lock` 的文件。
 
-- **完全没有文件：** IDE 扩展未运行。重新加载 IDE 窗口或重启 IDE。VS Code 可执行 **Developer: Reload Window**。
+- **完全没有文件：** IDE 扩展未运行。重新加载 IDE 窗口或重启 IDE。VS Code 可执行 **Developer: Reload Window**。Winc 请确认 **Pi × IDE** 已启用并批准其权限，然后在命令面板查看插件输出记录。
 - **文件存在但 Pi 未连接：** 继续第 3 步。
 
 ## 3. 检查工作目录匹配
@@ -48,7 +48,7 @@ Pi 仅在终端 `cwd` **位于** IDE workspace 文件夹内时自动连接。如
 
 如果上一个 IDE 实例崩溃，lock file 可能残留。当权威的 PID 或 WSL TCP 活性检查成功时，Pi 会保留 lock。仅当权威活性不可用或被禁用时，Pi 才按年龄清理。
 
-活动中的 VS Code、Neovim 或 JetBrains 生产者通常会在下一次 15 分钟心跳时重建被外部删除的 lock。机制说明见 [发现机制](../explanation/discovery.md)。
+活动中的 VS Code、Neovim、JetBrains 或 Winc 生产者通常会在下一次 15 分钟心跳时重建被外部删除的 lock。机制说明见 [发现机制](../explanation/discovery.md)。
 
 手动删除 lock file 之前，先确认 IDE 已停止：
 

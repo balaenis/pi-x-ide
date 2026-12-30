@@ -1,0 +1,44 @@
+{
+  "$schema": "https://winc.si/schema/plugin.schema.json",
+  "manifestVersion": 1,
+  "type": "code",
+  "license": "Apache-2.0",
+  "id": "balaenis.pi-x-ide",
+  "name": "%plugin.name%",
+  "version": "1.21.0",
+  "winc": ">=0.4.0",
+  "description": "%plugin.description%",
+  "permissions": [{ "kind": "process", "command": "node" }, "file"],
+  "requires": [
+    {
+      "program": "node",
+      "message": "%requires.node%",
+      "url": "https://nodejs.org/en/download"
+    }
+  ],
+  "main": {
+    "command": "node ${plugin:dir}/main.cjs",
+    "documents": ["*"]
+  },
+  "contributes": {
+    "keybindings": [
+      {
+        "key": "ctrl+alt+k",
+        "command": "main:balaenis.pi-x-ide.attach",
+        "platforms": ["linux", "windows"]
+      },
+      {
+        "key": "cmd+alt+k",
+        "command": "main:balaenis.pi-x-ide.attach",
+        "platforms": ["macos"]
+      }
+    ],
+    "menus": [
+      {
+        "command": "main:balaenis.pi-x-ide.attach",
+        "where": ["editor", "selection"],
+        "title": "%menu.attach%"
+      }
+    ]
+  }
+}

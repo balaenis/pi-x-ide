@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Build the Winc code plugin bundle"
+#MISE depends=["setup"]
+set -euo pipefail
+
+node scripts/build-winc-plugin.mjs --production

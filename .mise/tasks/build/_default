@@ -7,3 +7,4 @@ mise run --skip-deps compile
 node scripts/build-roam-client.mjs
 mise run --skip-deps compile:vsix
 mise run --skip-deps package:nvim-sidecar
+mise run --skip-deps package:winc-plugin

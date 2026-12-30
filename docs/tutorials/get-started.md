@@ -7,7 +7,7 @@ the vehicle — the same flow works for Cursor and Windsurf.
 > Already set up and just want to attach a selection? Jump to
 > [Attach the selection](#step-5-attach-the-selection-and-chat).
 > Using a different editor? See the [How-to guides](../how-to/) for Zed, Neovim,
-> and JetBrains.
+> JetBrains, and Winc.
 
 ## What you will learn
 
@@ -114,7 +114,7 @@ and [Architecture](../explanation/architecture.md).
 
 ## Where to go next
 
-- [Install another editor](../how-to/) — Zed, Neovim, or JetBrains.
+- [Install another editor](../how-to/) — Zed, Neovim, JetBrains, or Winc.
 - [Use Pi × IDE over WSL2](../how-to/use-wsl2.md) — Pi in WSL, IDE on Windows.
 - [Configuration reference](../reference/configuration.md) — env vars, keymaps,
   `fixPrompt`, and `status_display`.

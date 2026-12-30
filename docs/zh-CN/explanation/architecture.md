@@ -4,11 +4,11 @@ Pi × IDE 在两个通常互不感知的进程之间搭桥：你的 IDE 和 Pi T
 
 ## 三个角色
 
-| 角色          | 谁                                                      | 职责                                                               |
-| ------------- | ------------------------------------------------------- | ------------------------------------------------------------------ |
-| **IDE 插件**  | VS Code 扩展、JetBrains 插件、Neovim Lua 插件 + sidecar | 观察活跃编辑器和选区，通过本地 WebSocket 暴露它们。                |
-| **Lock file** | IDE 插件写入，Pi 读取                                   | 广播 WebSocket 端点（host、port、auth token）和 workspace 文件夹。 |
-| **Pi 扩展**   | 加载到 Pi TUI 的 `pi-x-ide`                             | 发现 lock file、建立连接、接收选区、注入为 LLM 上下文。            |
+| 角色          | 谁                                                                         | 职责                                                               |
+| ------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| **IDE 插件**  | VS Code 扩展、JetBrains 插件、Neovim Lua 插件 + sidecar、Winc 代码插件进程 | 观察活跃编辑器和选区，通过本地 WebSocket 暴露它们。                |
+| **Lock file** | IDE 插件写入，Pi 读取                                                      | 广播 WebSocket 端点（host、port、auth token）和 workspace 文件夹。 |
+| **Pi 扩展**   | 加载到 Pi TUI 的 `pi-x-ide`                                                | 发现 lock file、建立连接、接收选区、注入为 LLM 上下文。            |
 
 Zed 是例外：它没有插件，Pi 直接读取 Zed 的本地状态数据库。见 [为什么不同编辑器连接方式不同](#为什么不同编辑器连接方式不同)。
 
@@ -19,7 +19,7 @@ Zed 是例外：它没有插件，Pi 直接读取 Zed 的本地状态数据库�
         │
         ▼
 ┌──────────────────────────────────────────────────────────┐
-│ IDE 插件（VS Code / JetBrains / Neovim sidecar）         │
+│ IDE 插件（VS Code / JetBrains / Neovim sidecar / Winc）  │
 │                                                          │
 │  捕获编辑器 + 选区，广播一条                              │
 │  JSON-RPC "selection_changed" 通知。                     │
@@ -53,12 +53,13 @@ Zed 是例外：它没有插件，Pi 直接读取 Zed 的本地状态数据库�
 
 每个 IDE 的扩展 API 决定了传输方式。
 
-| 编辑器        | 机制                          | 原因                                                                                                                           |
-| ------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| **VS Code**   | 扩展宿主内的 WebSocket 服务器 | 扩展 API 丰富：`onDidChangeTextEditorSelection`、文件系统访问、终端创建。轻量服务器在进程内运行，无需独立进程。                |
-| **JetBrains** | IDE 进程内的 WebSocket 服务器 | 同理：`com.intellij` API 提供编辑器监听和 project service 生命周期。Kotlin 插件在进程内运行服务器。                            |
-| **Neovim**    | 独立的 **sidecar** 进程       | Lua 无法原生运行 WebSocket 服务器。sidecar 是独立进程，通过 stdin/stdout（JSON lines）与 Neovim 通信，并向 Pi 暴露 WebSocket。 |
-| **Zed**       | **Pi 侧 SQLite 轮询**         | Zed 没有扩展 API，把编辑器状态存在本地 SQLite 数据库中，Pi 每秒直接读取。轮询在 Pi 侧进行，不在 Zed 侧。                       |
+| 编辑器        | 机制                                  | 原因                                                                                                                                        |
+| ------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| **VS Code**   | 扩展宿主内的 WebSocket 服务器         | 扩展 API 丰富：`onDidChangeTextEditorSelection`、文件系统访问、终端创建。轻量服务器在进程内运行，无需独立进程。                             |
+| **JetBrains** | IDE 进程内的 WebSocket 服务器         | 同理：`com.intellij` API 提供编辑器监听和 project service 生命周期。Kotlin 插件在进程内运行服务器。                                         |
+| **Neovim**    | 独立的 **sidecar** 进程               | Lua 无法原生运行 WebSocket 服务器。sidecar 是独立进程，通过 stdin/stdout（JSON lines）与 Neovim 通信，并向 Pi 暴露 WebSocket。              |
+| **Zed**       | **Pi 侧 SQLite 轮询**                 | Zed 没有扩展 API，把编辑器状态存在本地 SQLite 数据库中，Pi 每秒直接读取。轮询在 Pi 侧进行，不在 Zed 侧。                                    |
+| **Winc**      | **代码插件进程**持有 WebSocket 服务器 | Winc 只在子进程中运行插件代码，双方经 stdin/stdout JSON-RPC 通信，插件代码不进入 Winc 进程。插件进程持有 WebSocket 服务器并写入 lock file。 |
 
 ### Neovim sidecar
 
@@ -80,6 +81,12 @@ Pi 直接读取 Zed 的状态数据库（`packages/pi/src/zed.ts`）。每次轮
 2. 通过 join Zed 的 `items`、`panes`、`workspaces`、`editors` 表查询活跃编辑器。
 3. 按 workspace 匹配度打分，选出最佳。
 4. 把 UTF-8 字节偏移转换为 VS Code/LSP 风格的 line/character 位置。
+
+### Winc 代码插件
+
+Winc 不让插件代码进入编辑器进程。代码插件是子进程，使用与 LSP 相同的 `Content-Length` 分帧，通过 stdin/stdout 与 Winc 交换 JSON-RPC 消息。`ide-plugins/winc/`（由 `src/winc/` 打包）就是这样的子进程：它从 Winc 接收文档和选区事件，并持有与其他集成相同的带认证 WebSocket 服务器。
+
+插件发送 `winc/watchSelection`，并把 Winc 从 1 起计数、按 Unicode 标量计列的 line/column 转换为 Pi 的 0 基行号和 UTF-16 character 偏移。缓存文档版本与选区事件不符时，或者用户触发附加动作时，插件用 `winc/getEditor` 请求最新快照。
 
 ## 启动与 TUI 事件循环
 

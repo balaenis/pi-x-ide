@@ -9,8 +9,8 @@ common case and the manual override for restricted networking.
 - The [`pi`](https://github.com/earendil-works/pi-coding-agent) CLI installed
   inside WSL.
 - The `pi-x-ide` Pi package installed: `pi install npm:pi-x-ide`.
-- Your IDE (VS Code, Cursor, Windsurf, or JetBrains) running on Windows, with the
-  `pi-x-ide` extension/plugin installed.
+- Your IDE (VS Code, Cursor, Windsurf, JetBrains, or Winc) running on Windows,
+  with the `pi-x-ide` extension/plugin installed.
 
 ## Connect
 

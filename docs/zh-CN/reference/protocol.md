@@ -5,7 +5,7 @@ Pi × IDE 通过本地 WebSocket 连接 Pi 和 IDE，连接由 lock file 发现�
 ## lock file
 
 - **目录：** `~/.pi/pi-x-ide/lock/`（权限 `0700`）
-- **命名：** `<ide>-<pid>-<port>.lock` - 例如 `vscode-12345-48123.lock`、`nvim-98765-50001.lock`、`jetbrains-4242-51234.lock`
+- **命名：** `<ide>-<pid>-<port>.lock` - 例如 `vscode-12345-48123.lock`、`nvim-98765-50001.lock`、`jetbrains-4242-51234.lock`、`winc-32100-52345.lock`
 - **权限：** 文件权限 `0600`，原子写入（临时文件 + rename）
 
 lock file 广播 WebSocket 端点、auth token、workspace 文件夹和时间戳。
@@ -34,11 +34,11 @@ Pi 发送带 `cwd` 的 `initialize` 请求；IDE 响应服务器信息，并立�
 | 方法                       | 触发时机                                           |
 | -------------------------- | -------------------------------------------------- |
 | `selection_changed`        | 活跃编辑器或选区变化。                             |
-| `selection_cleared`        | 无活跃本地文本编辑器（JetBrains）。                |
+| `selection_cleared`        | 无活跃本地文本编辑器（JetBrains、Winc）。          |
 | `at_mentioned`             | 用户调用 IDE attach 选区命令。                     |
 | `diagnostic_fix_requested` | 用户在诊断上选择 Pi Quick Fix（仅 VS Code 系列）。 |
 
-line 和 character 偏移从 0 开始，与 VS Code/LSP 一致。Neovim 把字节列转换为 UTF-16 character 偏移；JetBrains 从 UTF-16 code-unit 计数派生 character 偏移。
+line 和 character 偏移从 0 开始，与 VS Code/LSP 一致。Neovim 把字节列转换为 UTF-16 character 偏移；JetBrains 从 UTF-16 code-unit 计数派生 character 偏移；Winc 把从 1 起、按 Unicode 标量计的列转换为 UTF-16 character 偏移。
 
 ## TUI 行为
 

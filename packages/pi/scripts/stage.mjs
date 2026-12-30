@@ -50,7 +50,19 @@ const PI_METADATA = {
   extensions: ["./dist/src/pi/index.js"],
 };
 
-const PUBLIC_KEYWORDS = ["pi-package", "pi", "ide", "vscode", "zed", "neovim", "nvim", "jetbrains", "intellij", "idea"];
+const PUBLIC_KEYWORDS = [
+  "pi-package",
+  "pi",
+  "ide",
+  "vscode",
+  "zed",
+  "neovim",
+  "nvim",
+  "jetbrains",
+  "intellij",
+  "idea",
+  "winc",
+];
 
 export function rewriteCliSource(source, filePath) {
   const rewritten = source.replaceAll(/(["'])(?:\.\.\/){3}src\/(shared|core)\//g, "$1../$2/");

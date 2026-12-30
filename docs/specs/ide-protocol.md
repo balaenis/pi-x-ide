@@ -8,7 +8,7 @@ Directory: `~/.pi/pi-x-ide/lock`.
 
 Example file: `vscode-12345-48123.lock`
 
-Neovim uses the same protocol version and writes files named `nvim-<pid>-<port>.lock`. JetBrains IDEs use the same protocol version and write files named `jetbrains-<pid>-<port>.lock`.
+Neovim uses the same protocol version and writes files named `nvim-<pid>-<port>.lock`. JetBrains IDEs use the same protocol version and write files named `jetbrains-<pid>-<port>.lock`. Winc writes files named `winc-<pid>-<port>.lock`.
 
 ```json
 {
@@ -39,7 +39,7 @@ Rules:
 - If the PID is missing or unusable, or if PID checking is disabled, use age-only cleanup.
 - When Pi runs in WSL and a lock has `runningInWindows: true`, TCP reachability is authoritative while PID checking is enabled. Keep the lock if the host and port are reachable. Remove the lock if the probe fails or throws.
 - Malformed lock files remain removable.
-- Repository lock producers for VS Code, Neovim, and JetBrains refresh owned locks every 15 minutes while active. Refresh preserves endpoint identity and the auth token, updates freshness data, and can recreate an externally deleted owned lock.
+- Repository lock producers for VS Code, Neovim, JetBrains, and Winc refresh owned locks every 15 minutes while active. Refresh preserves endpoint identity and the auth token, updates freshness data, and can recreate an externally deleted owned lock.
 - TypeScript producers drain every accepted refresh before they remove the lock. JetBrains stops its EDT timer synchronously before cleanup.
 
 ## WSL2 discovery and host resolution
@@ -127,13 +127,13 @@ Sent whenever the active editor or selection changes.
 }
 ```
 
-`source` is one of `vscode`, `zed`, `nvim`, `jetbrains`, or `unknown`. `line` and `character` are zero-based, matching VS Code/LSP. Neovim converts byte columns to UTF-16 character offsets before sending snapshots. JetBrains derives `character` from document offsets and line-start offsets, which are UTF-16 code-unit counts.
+`source` is one of `vscode`, `zed`, `nvim`, `jetbrains`, `winc`, or `unknown`. `line` and `character` are zero-based, matching VS Code/LSP. Neovim converts byte columns to UTF-16 character offsets before sending snapshots. JetBrains derives `character` from document offsets and line-start offsets, which are UTF-16 code-unit counts. Winc plugins convert Winc's 1-based Unicode-scalar columns to UTF-16 character offsets.
 
-JetBrains sends `selection_changed` both for non-empty selections and for an active local file with no selected text (`ranges: []`). It sends `selection_cleared` when there is no active local text editor.
+JetBrains sends `selection_changed` both for non-empty selections and for an active local file with no selected text (`ranges: []`). It sends `selection_cleared` when there is no active local text editor. Winc also sends `selection_changed` with `ranges: []` for an active local file with no selected text, and `selection_cleared` when no local workspace text document is active.
 
 ### `at_mentioned`
 
-Sent when the user invokes an IDE attach-selection command, such as VS Code's command, Neovim's `:PiXIdeAttach`, or the JetBrains **Pi x IDE: Attach Selection** action.
+Sent when the user invokes an IDE attach-selection command, such as VS Code's command, Neovim's `:PiXIdeAttach`, the JetBrains **Pi x IDE: Attach Selection** action, or Winc's **Attach Selection to Pi** action.
 
 ```json
 {

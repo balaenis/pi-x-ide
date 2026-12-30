@@ -6,7 +6,7 @@
 
 - WSL 内已安装 [`pi`](https://github.com/earendil-works/pi-coding-agent) CLI。
 - 已安装 Pi 包：`pi install npm:pi-x-ide`。
-- Windows 上运行 IDE（VS Code、Cursor、Windsurf 或 JetBrains），并已安装 `pi-x-ide` 扩展/插件。
+- Windows 上运行 IDE（VS Code、Cursor、Windsurf、JetBrains 或 Winc），并已安装 `pi-x-ide` 扩展/插件。
 
 ## 连接
 

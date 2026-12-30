@@ -1,0 +1,6 @@
+{
+  "plugin.name": "Pi × IDE",
+  "plugin.description": "Attach the active file and selection to Pi.",
+  "requires.node": "Node.js 20 or newer is required on PATH.",
+  "menu.attach": "Attach Selection to Pi"
+}

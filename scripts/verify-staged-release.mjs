@@ -14,6 +14,7 @@ export function assertReleaseIdentity(identity, expectedVersion) {
     ["staged", identity.stagedVersion],
     ["vscode", identity.vscode],
     ["jetbrains", identity.jetbrains],
+    ["winc", identity.winc],
     ["shared", identity.shared],
   ];
   for (const [name, version] of fields) {
@@ -32,6 +33,7 @@ export async function readReleaseIdentity(root = REPO_ROOT) {
   const staged = JSON.parse(await readFile(join(root, "packages/pi/dist/npm/package.json"), "utf8"));
   const vscode = JSON.parse(await readFile(join(root, "ide-plugins/vscode/package.json"), "utf8"));
   const gradle = await readFile(join(root, "ide-plugins/jetbrains/gradle.properties"), "utf8");
+  const winc = JSON.parse(await readFile(join(root, "ide-plugins/winc/plugin.json"), "utf8"));
   const shared = await readFile(join(root, "src/shared/version.ts"), "utf8");
   return {
     root: rootManifest.version,
@@ -40,6 +42,7 @@ export async function readReleaseIdentity(root = REPO_ROOT) {
     stagedVersion: staged.version,
     vscode: vscode.version,
     jetbrains: gradle.match(/^pluginVersion=(.+)$/m)?.[1],
+    winc: winc.version,
     shared: shared.match(/PI_X_IDE_VERSION = "([^"]+)"/)?.[1],
   };
 }
