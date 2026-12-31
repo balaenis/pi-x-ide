@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.23.0](https://github.com/balaenis/pi-x-ide/compare/v1.22.1...v1.23.0) (2026-12-31)
+
+
+### Features
+
+* add Winc code plugin support ([c96a336](https://github.com/balaenis/pi-x-ide/commit/c96a3368221753ec7761ebd1b3794f90a9388594))
+* **winc:** add main.binaries for Git installs ([b90503d](https://github.com/balaenis/pi-x-ide/commit/b90503d15c5a29e52c74307fdd870b3e4a0ad51a))
+* **winc:** package standalone binaries and plugin ZIPs ([a8a5977](https://github.com/balaenis/pi-x-ide/commit/a8a5977cc1a967ad3f6ede097088107cf112546d))
+
 ## [1.22.1](https://github.com/balaenis/pi-x-ide/compare/v1.22.0...v1.22.1) (2026-12-26)
 
 

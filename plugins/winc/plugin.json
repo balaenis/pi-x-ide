@@ -5,12 +5,18 @@
   "license": "Apache-2.0",
   "id": "balaenis.pi-x-ide",
   "name": "%plugin.name%",
-  "version": "1.22.1",
+  "version": "1.23.0",
   "winc": ">=0.4.0",
   "description": "%plugin.description%",
   "permissions": [
-    { "kind": "process", "command": "${plugin:dir}/.winc-bin/pi-x-ide-winc" },
-    { "kind": "process", "command": "${plugin:dir}/.winc-bin/pi-x-ide-winc.exe" },
+    {
+      "kind": "process",
+      "command": "${plugin:dir}/.winc-bin/pi-x-ide-winc"
+    },
+    {
+      "kind": "process",
+      "command": "${plugin:dir}/.winc-bin/pi-x-ide-winc.exe"
+    },
     "file"
   ],
   "main": {
@@ -19,7 +25,9 @@
       "linux": "${plugin:dir}/.winc-bin/pi-x-ide-winc",
       "windows": "${plugin:dir}/.winc-bin/pi-x-ide-winc.exe"
     },
-    "documents": ["*"],
+    "documents": [
+      "*"
+    ],
     "binaries": {
       "macos-arm64": {
         "url": "https://github.com/balaenis/pi-x-ide/releases/download/winc-binaries/pi-x-ide-winc-macos-arm64-15fe47da903e9563.zip",
@@ -58,18 +66,26 @@
       {
         "key": "ctrl+alt+k",
         "command": "main:balaenis.pi-x-ide.attach",
-        "platforms": ["linux", "windows"]
+        "platforms": [
+          "linux",
+          "windows"
+        ]
       },
       {
         "key": "cmd+alt+k",
         "command": "main:balaenis.pi-x-ide.attach",
-        "platforms": ["macos"]
+        "platforms": [
+          "macos"
+        ]
       }
     ],
     "menus": [
       {
         "command": "main:balaenis.pi-x-ide.attach",
-        "where": ["editor", "selection"],
+        "where": [
+          "editor",
+          "selection"
+        ],
         "title": "%menu.attach%"
       }
     ]
