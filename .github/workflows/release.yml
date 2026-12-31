@@ -141,6 +141,9 @@ jobs:
       - name: Build with all sidecar platform binaries
         run: mise run package:nvim-sidecar:all
 
+      - name: Build Winc plugin binaries and ZIPs
+        run: mise run package:winc-plugin:all
+
       - name: Upload sidecar binaries to release
         uses: softprops/action-gh-release@v3
         with:
@@ -151,6 +154,12 @@ jobs:
             ide-plugins/nvim/bin/pi-x-ide-nvim-sidecar-darwin-x64
             ide-plugins/nvim/bin/pi-x-ide-nvim-sidecar-darwin-arm64
             ide-plugins/nvim/bin/pi-x-ide-nvim-sidecar-windows-x64.exe
+            dist/winc-plugin/pi-x-ide-winc-macos-arm64.zip
+            dist/winc-plugin/pi-x-ide-winc-macos-x64.zip
+            dist/winc-plugin/pi-x-ide-winc-linux-arm64.zip
+            dist/winc-plugin/pi-x-ide-winc-linux-x64.zip
+            dist/winc-plugin/pi-x-ide-winc-windows-arm64.zip
+            dist/winc-plugin/pi-x-ide-winc-windows-x64.zip
 
   build-jetbrains-plugin:
     needs: process

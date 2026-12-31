@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Build the Winc code plugin bundle"
+#MISE description="Build the standalone Winc plugin binary and installable ZIP for this host"
 #MISE depends=["setup"]
 set -euo pipefail
 

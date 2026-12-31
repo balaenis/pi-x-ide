@@ -1,6 +1,5 @@
 {
   "plugin.name": "Pi × IDE",
   "plugin.description": "将当前文件和选区附加到 Pi。",
-  "requires.node": "PATH 中需要 Node.js 20 或更高版本。",
   "menu.attach": "将选区附加到 Pi"
 }

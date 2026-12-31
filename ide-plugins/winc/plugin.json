@@ -8,16 +8,17 @@
   "version": "1.21.0",
   "winc": ">=0.4.0",
   "description": "%plugin.description%",
-  "permissions": [{ "kind": "process", "command": "node" }, "file"],
-  "requires": [
-    {
-      "program": "node",
-      "message": "%requires.node%",
-      "url": "https://nodejs.org/en/download"
-    }
+  "permissions": [
+    { "kind": "process", "command": "${plugin:dir}/.winc-bin/pi-x-ide-winc" },
+    { "kind": "process", "command": "${plugin:dir}/.winc-bin/pi-x-ide-winc.exe" },
+    "file"
   ],
   "main": {
-    "command": "node ${plugin:dir}/main.cjs",
+    "command": {
+      "macos": "${plugin:dir}/.winc-bin/pi-x-ide-winc",
+      "linux": "${plugin:dir}/.winc-bin/pi-x-ide-winc",
+      "windows": "${plugin:dir}/.winc-bin/pi-x-ide-winc.exe"
+    },
     "documents": ["*"]
   },
   "contributes": {

@@ -31,17 +31,18 @@ pi -e ./packages/pi/src/index.ts
 
 所有构建与检查命令都定义为 `mise run` 任务（见 `.mise/tasks/`）：
 
-| 命令                           | 说明                                                                                                                                                                  |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mise run build`               | 编译 Pi 侧 TypeScript -> `dist/` + Neovim sidecar -> `ide-plugins/nvim/bin/` + Winc 插件 -> `ide-plugins/winc/main.cjs` + VS Code bundle -> `ide-plugins/vscode/out/` |
-| `mise run typecheck`           | 类型检查（不产出文件）                                                                                                                                                |
-| `mise run test`                | 编译 + 运行单元测试                                                                                                                                                   |
-| `mise run package:vsix`        | 打包 VS Code 扩展为 VSIX                                                                                                                                              |
-| `mise run package:winc-plugin` | 构建 Winc 代码插件包到 `ide-plugins/winc/main.cjs`                                                                                                                    |
-| `mise run compile:jetbrains`   | 用 Gradle 编译并测试 JetBrains 插件                                                                                                                                   |
-| `mise run package:jetbrains`   | 将 JetBrains 插件打包为 `ide-plugins/jetbrains/build/distributions/` 下的 ZIP                                                                                         |
-| `mise run verify:jetbrains`    | 对配置的目标 IDE 运行 IntelliJ Plugin Verifier                                                                                                                        |
-| `mise run check:config-schema` | 验证 `schemas/config.json` 与配置注册表是否同步                                                                                                                       |
+| 命令                               | 说明                                                                                                                                                              |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mise run build`                   | 编译 Pi 侧 TypeScript -> `dist/` + Neovim sidecar -> `ide-plugins/nvim/bin/` + Winc 插件 ZIP -> `dist/winc-plugin/` + VS Code bundle -> `ide-plugins/vscode/out/` |
+| `mise run typecheck`               | 类型检查（不产出文件）                                                                                                                                            |
+| `mise run test`                    | 编译 + 运行单元测试                                                                                                                                               |
+| `mise run package:vsix`            | 打包 VS Code 扩展为 VSIX                                                                                                                                          |
+| `mise run package:winc-plugin`     | 构建独立 Winc 插件程序及当前平台的 ZIP，输出到 `dist/winc-plugin/`                                                                                                |
+| `mise run package:winc-plugin:all` | 构建全部受支持平台的独立 Winc 插件 ZIP                                                                                                                            |
+| `mise run compile:jetbrains`       | 用 Gradle 编译并测试 JetBrains 插件                                                                                                                               |
+| `mise run package:jetbrains`       | 将 JetBrains 插件打包为 `ide-plugins/jetbrains/build/distributions/` 下的 ZIP                                                                                     |
+| `mise run verify:jetbrains`        | 对配置的目标 IDE 运行 IntelliJ Plugin Verifier                                                                                                                    |
+| `mise run check:config-schema`     | 验证 `schemas/config.json` 与配置注册表是否同步                                                                                                                   |
 
 ## 本地测试 VS Code 扩展
 

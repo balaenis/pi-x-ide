@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Build standalone Winc plugin binaries and ZIPs for all supported platforms"
+#MISE depends=["setup"]
+set -euo pipefail
+
+node scripts/build-winc-plugin.mjs --production --target=all

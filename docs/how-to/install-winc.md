@@ -1,38 +1,59 @@
 # Install the Winc plugin
 
-Winc support uses a Winc **code plugin**. The plugin process reads editor events
-from Winc over stdin/stdout and hosts the local WebSocket server that Pi
-connects to. It writes the same lock file as the other integrations, so Pi needs
-no Winc-specific setup.
+Winc support uses a Winc **code plugin**. The plugin process is a standalone
+executable that reads editor events from Winc over stdin/stdout and hosts the
+local WebSocket server that Pi connects to. It writes the same lock file as the
+other integrations, so Pi needs no Winc-specific setup.
 
 ## Prerequisites
 
 - The [`pi`](https://github.com/earendil-works/pi-coding-agent) CLI installed.
 - The `pi-x-ide` Pi package installed: `pi install npm:pi-x-ide`.
 - Winc 0.4.0 or newer.
-- Node.js 20 or newer on `PATH`.
+- A Winc plugin ZIP built for the OS and CPU architecture that runs Winc. See
+  [Build the plugin ZIP](#build-the-plugin-zip).
+
+The plugin has no Node.js runtime dependency. Node.js, Bun, and mise are
+needed only to build the ZIP from this repository.
+
+## Build the plugin ZIP
+
+From this repository, run:
+
+```bash
+mise run package:winc-plugin
+```
+
+The command compiles `src/winc/main.ts` into a standalone executable and writes
+a self-contained plugin ZIP:
+
+```
+dist/winc-plugin/pi-x-ide-winc-<platform>-<arch>.zip
+```
+
+It also places the current host's executable in
+`ide-plugins/winc/.winc-bin/pi-x-ide-winc` (`.exe` on Windows). To build every
+supported target, run `mise run package:winc-plugin:all`. Supported targets are
+`macos-arm64`, `macos-x64`, `linux-arm64`, `linux-x64`, `windows-arm64`, and
+`windows-x64`.
 
 ## Install the plugin
 
-The plugin lives in `ide-plugins/winc` in this repository. Copy that whole
-folder to Winc's plugin directory, or install it in place:
-
 1. Start Winc. If **Settings → Plugins** is missing, enable **Plugins** under
    **Settings → Modules**.
-2. Open **Settings → Plugins** and choose **Add Plugin**.
-3. Select the `ide-plugins/winc` folder. For plugin development, **Load
-   Development Plugin** loads the same folder in place.
-4. Enable **Pi × IDE** and approve its permissions: start `node`, and read files
-   in the current workspace.
+2. Open **Settings → Plugins** and choose **Add Plugin → Choose ZIP archive**
+   (选择 ZIP 压缩包).
+3. Select the ZIP for this machine, for example
+   `pi-x-ide-winc-windows-x64.zip`.
+4. Enable **Pi × IDE** and approve its permissions: start the bundled executable
+   and read files in the current workspace.
+
+For plugin development, **Load Development Plugin** can load
+`ide-plugins/winc` in place after `mise run package:winc-plugin` has populated
+its `.winc-bin` directory.
 
 Winc does not start the plugin process when you enable it. The process starts
 when a text document opens in the window.
-
-If you copy the folder instead, the default plugin directory is:
-
-- **Windows:** `%APPDATA%\winc\plugins`
-- **macOS:** `~/Library/Application Support/winc/plugins`
-- **Linux:** `$XDG_CONFIG_HOME/winc/plugins`, or `~/.config/winc/plugins`
 
 ## Verify the connection
 
@@ -90,6 +111,10 @@ refreshes it every 15 minutes.
 
 ## Limitations
 
+- **Platform-specific ZIP.** The plugin package contains a native executable for
+  one OS and architecture. Install the ZIP that matches the machine running
+  Winc. Winc has no automatic installer for this package, so update by installing
+  a newly built ZIP.
 - **Local workspaces only.** SSH and other remote workspaces have no local
   `path`; the plugin does not advertise a lock file for them. Remote `path:
   null` entries, including attached remote folders, are ignored.
@@ -102,6 +127,4 @@ refreshes it every 15 minutes.
 - **No Diagnostic Quick Fix.** Winc does not expose language-server diagnostics
   to code plugins through this integration.
 - **No auto-install.** Winc has no equivalent of `code --install-extension`.
-  Install or load the plugin folder manually.
-- **Node.js runtime.** The plugin runs as `node ${plugin:dir}/main.cjs` and
-  needs Node.js 20 or newer on `PATH`.
+  Install or load the plugin ZIP or folder manually.

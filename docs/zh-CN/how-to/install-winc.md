@@ -1,30 +1,42 @@
 # 安装 Winc 插件
 
-Winc 支持使用一个 Winc **代码插件**。插件进程经 stdin/stdout 接收 Winc 的编辑器事件，并同时持有 Pi 连接的本地 WebSocket 服务器。它写入与其他集成相同的 lock file，因此 Pi 不需要任何 Winc 专用配置。
+Winc 支持使用一个 Winc **代码插件**。插件进程是一个独立可执行程序，经 stdin/stdout 接收 Winc 的编辑器事件，并同时持有 Pi 连接的本地 WebSocket 服务器。它写入与其他集成相同的 lock file，因此 Pi 不需要任何 Winc 专用配置。
 
 ## 前置条件
 
 - 已安装 [`pi`](https://github.com/earendil-works/pi-coding-agent) CLI。
 - 已安装 Pi 包：`pi install npm:pi-x-ide`。
 - Winc 0.4.0 或更新版本。
-- `PATH` 中有 Node.js 20 或更新版本。
+- 一份适用于运行 Winc 的操作系统和 CPU 架构的插件 ZIP。见[构建插件 ZIP](#构建插件-zip)。
+
+插件运行时不需要 Node.js。只有从本仓库构建 ZIP 时才需要 Node.js、Bun 和 mise。
+
+## 构建插件 ZIP
+
+在本仓库中运行：
+
+```bash
+mise run package:winc-plugin
+```
+
+命令把 `src/winc/main.ts` 编译成独立可执行程序，并写出一个自包含的插件 ZIP：
+
+```
+dist/winc-plugin/pi-x-ide-winc-<platform>-<arch>.zip
+```
+
+同时把当前宿主机的可执行程序放入 `ide-plugins/winc/.winc-bin/pi-x-ide-winc`（Windows 上为 `.exe`）。要构建全部受支持目标，运行 `mise run package:winc-plugin:all`。受支持的目标为 `macos-arm64`、`macos-x64`、`linux-arm64`、`linux-x64`、`windows-arm64`、`windows-x64`。
 
 ## 安装插件
 
-插件位于本仓库的 `ide-plugins/winc`。把整个目录复制到 Winc 的插件目录，或原地安装：
-
 1. 启动 Winc。如果没有 **Settings → Plugins**，先在 **Settings → Modules** 中启用 **Plugins**。
-2. 打开 **Settings → Plugins**，选择 **Add Plugin**。
-3. 选中 `ide-plugins/winc` 目录。开发插件时也可以用 **Load Development Plugin** 原地加载。
-4. 启用 **Pi × IDE** 并批准权限：启动 `node`，以及读取当前工作区内的文件。
+2. 打开 **Settings → Plugins**，选择 **添加插件 → 选择 ZIP 压缩包**。
+3. 选择适用于本机的 ZIP，例如 `pi-x-ide-winc-windows-x64.zip`。
+4. 启用 **Pi × IDE** 并批准权限：启动插件自带的程序，以及读取当前工作区内的文件。
+
+开发插件时，运行 `mise run package:winc-plugin` 后也可以用 **加载开发插件** 原地加载 `ide-plugins/winc`（此时其 `.winc-bin` 目录已有可执行程序）。
 
 启用插件不会立即启动进程。窗口中有文本文档打开时，进程才会启动。
-
-复制目录安装时，默认插件目录为：
-
-- **Windows：** `%APPDATA%\winc\plugins`
-- **macOS：** `~/Library/Application Support/winc/plugins`
-- **Linux：** `$XDG_CONFIG_HOME/winc/plugins`，未设置时为 `~/.config/winc/plugins`
 
 ## 验证连接
 
@@ -66,9 +78,9 @@ Winc 位置从 1 起计数，列按 Unicode 标量计。插件把它们转换为
 
 ## 限制
 
+- **按平台打包的 ZIP。** 插件包只包含适用于一种系统和架构的可执行程序。请安装与运行 Winc 的机器匹配的 ZIP。Winc 没有该包的自动安装器，更新时请安装重新构建的 ZIP。
 - **仅支持本地工作区。** SSH 等远程工作区没有本地 `path`，插件不为它们写入 lock file。`path: null` 的远程条目（包括附加的远程目录）会被忽略。
 - **工作区范围。** Winc 只允许插件访问已打开工作区内的文件。工作区外的活跃文件不会产生选区快照。
 - **大文档。** Winc 向插件提供最大 16 MiB 的编辑器文本。更大的文件无法取得选区文字；如果活跃路径已知，Pi 仍可显示当前文件，范围为空。
 - **不支持诊断 Quick Fix。** 此集成中 Winc 不向代码插件暴露语言服务器诊断。
-- **不支持自动安装。** Winc 没有相当于 `code --install-extension` 的命令。请手动安装或加载插件目录。
-- **需要 Node.js 运行时。** 插件以 `node ${plugin:dir}/main.cjs` 运行，`PATH` 中需要 Node.js 20 或更新版本。
+- **不支持自动安装。** Winc 没有相当于 `code --install-extension` 的命令。请手动安装或加载插件 ZIP 或目录。
