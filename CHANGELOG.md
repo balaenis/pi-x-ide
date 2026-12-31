@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.23.1](https://github.com/balaenis/pi-x-ide/compare/v1.23.0...v1.23.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* restore executable bits lost in ide-plugins rename ([ee1ef8e](https://github.com/balaenis/pi-x-ide/commit/ee1ef8e03bbc03e9cddeb3387a82ba895d959e6a))
+
 ## [1.23.0](https://github.com/balaenis/pi-x-ide/compare/v1.22.1...v1.23.0) (2026-12-31)
 
 
