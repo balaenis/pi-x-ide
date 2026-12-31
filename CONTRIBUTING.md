@@ -41,7 +41,7 @@ All build and check commands are defined as `mise run` tasks (see `.mise/tasks/`
 | `mise run test`                    | Build + run unit tests                                                                                                                                         |
 | `mise run package:vsix`            | Package the VS Code extension as a VSIX                                                                                                                        |
 | `mise run package:winc-plugin`     | Build the standalone Winc plugin binary and platform ZIP under `dist/winc-plugin/`                                                                             |
-| `mise run package:winc-plugin:all` | Build standalone Winc plugin ZIPs for all supported platforms                                                                                                  |
+| `mise run package:winc-plugin:all` | Build all Winc plugin binaries and update `plugins/winc/plugin.json` `main.binaries` hashes                                                                    |
 | `mise run compile:jetbrains`       | Compile and test the JetBrains plugin with Gradle                                                                                                              |
 | `mise run package:jetbrains`       | Package the JetBrains plugin ZIP under `plugins/jetbrains/build/distributions/`                                                                                |
 | `mise run verify:jetbrains`        | Run the IntelliJ Plugin Verifier for the configured target IDE                                                                                                 |

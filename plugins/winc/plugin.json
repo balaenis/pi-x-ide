@@ -19,7 +19,39 @@
       "linux": "${plugin:dir}/.winc-bin/pi-x-ide-winc",
       "windows": "${plugin:dir}/.winc-bin/pi-x-ide-winc.exe"
     },
-    "documents": ["*"]
+    "documents": ["*"],
+    "binaries": {
+      "macos-arm64": {
+        "url": "https://github.com/balaenis/pi-x-ide/releases/download/winc-binaries/pi-x-ide-winc-macos-arm64-15fe47da903e9563.zip",
+        "sha256": "15fe47da903e9563445eb68f501f2e44307a71e6e31faeb657d81c63cdccd071",
+        "size": 69155881
+      },
+      "macos-x64": {
+        "url": "https://github.com/balaenis/pi-x-ide/releases/download/winc-binaries/pi-x-ide-winc-macos-x64-aa52f54c877e9c19.zip",
+        "sha256": "aa52f54c877e9c19da8aed41909d8eaf0584a413e298ac5802a99f3d476d058b",
+        "size": 73800599
+      },
+      "linux-arm64": {
+        "url": "https://github.com/balaenis/pi-x-ide/releases/download/winc-binaries/pi-x-ide-winc-linux-arm64-b0dcc43646cffac8.zip",
+        "sha256": "b0dcc43646cffac88cd3ca0a8239ea3380abfcc2dcc10cc2b2b2158079484ac7",
+        "size": 76655034
+      },
+      "linux-x64": {
+        "url": "https://github.com/balaenis/pi-x-ide/releases/download/winc-binaries/pi-x-ide-winc-linux-x64-0965d22a9263a9f8.zip",
+        "sha256": "0965d22a9263a9f86e0d1d6a376a99f724aedd85c257057f93a515eb7690daa3",
+        "size": 80891530
+      },
+      "windows-arm64": {
+        "url": "https://github.com/balaenis/pi-x-ide/releases/download/winc-binaries/pi-x-ide-winc-windows-arm64-a716e296bdf0fe52.zip",
+        "sha256": "a716e296bdf0fe52738024b5cda0328d7fb41af04c163f6fae101926cb9806df",
+        "size": 78079908
+      },
+      "windows-x64": {
+        "url": "https://github.com/balaenis/pi-x-ide/releases/download/winc-binaries/pi-x-ide-winc-windows-x64-cdfed12e739879eb.zip",
+        "sha256": "cdfed12e739879eb9163493a866c9eed421530bb956298ab063193ad37ef3303",
+        "size": 82825103
+      }
+    }
   },
   "contributes": {
     "keybindings": [

@@ -144,6 +144,9 @@ jobs:
       - name: Build Winc plugin binaries and ZIPs
         run: mise run package:winc-plugin:all
 
+      - name: Verify Winc manifest binary hashes
+        run: git diff --exit-code -- plugins/winc/plugin.json
+
       - name: Upload sidecar binaries to release
         uses: softprops/action-gh-release@v3
         with:
@@ -160,6 +163,19 @@ jobs:
             dist/winc-plugin/pi-x-ide-winc-linux-x64.zip
             dist/winc-plugin/pi-x-ide-winc-windows-arm64.zip
             dist/winc-plugin/pi-x-ide-winc-windows-x64.zip
+
+      - name: Publish Winc binary archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view winc-binaries --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create winc-binaries \
+                 --repo "$GITHUB_REPOSITORY" \
+                 --target "$GITHUB_SHA" \
+                 --title "Winc plugin binaries" \
+                 --notes "Content-addressed Winc plugin executables referenced by plugins/winc/plugin.json." \
+                 --prerelease --latest=false
+          gh release upload winc-binaries dist/winc-binaries/*.zip --repo "$GITHUB_REPOSITORY" --clobber
 
   build-jetbrains-plugin:
     needs: process

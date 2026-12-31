@@ -8,6 +8,10 @@ the authenticated local WebSocket server that Pi connects to. It uses the same
 lock file (`winc-<pid>-<port>.lock`) and protocol as the other IDE integrations,
 so `pi-x-ide` needs no Winc-specific connection code.
 
+`plugin.json` declares all six platform executables under `main.binaries`.
+Winc downloads the matching archive when installing from a Git address, a
+directory, or a ZIP archive.
+
 ## Requirements
 
 - Winc 0.4.0 or newer (`winc/watchSelection` and `winc/getEditor`).
@@ -15,8 +19,8 @@ so `pi-x-ide` needs no Winc-specific connection code.
 
 ## Build
 
-`package:winc-plugin` compiles the standalone binary with Bun and writes an
-installable plugin ZIP:
+`package:winc-plugin` compiles the standalone binary with Bun and writes the
+binary archives plus an installable plugin ZIP:
 
 ```bash
 mise run package:winc-plugin       # current platform
@@ -30,17 +34,30 @@ Outputs:
 - `dist/winc-plugin/pi-x-ide-winc-<platform>-<arch>.zip`: self-contained plugin
   package containing the manifest, locales, README, and `.winc-bin` executable
   for that platform and architecture.
+- `dist/winc-binaries/pi-x-ide-winc-<platform>-<arch>-<hash>.zip`: binary
+  archive for `main.binaries`. Winc extracts it into `.winc-bin`.
+
+`mise run package:winc-plugin:all` also writes the archive URLs, SHA-256
+digests, and sizes into `plugins/winc/plugin.json` `main.binaries`. The release
+workflow verifies that the committed manifest matches a fresh build, uploads
+the plugin ZIPs to the versioned release, and uploads the content-addressed
+binary archives to the `winc-binaries` release.
 
 ## Install
 
-1. Build the ZIP for the platform and architecture that runs Winc.
-2. In Winc, open **Settings → Plugins → Add Plugin → Choose ZIP archive** and
-   select the ZIP.
-3. Enable **Pi × IDE** and approve its permissions: start the bundled executable
-   and read files in the workspace.
+From a Git address, enter `https://github.com/balaenis/pi-x-ide.git` in
+**Settings → Plugins → Add Plugin → Install from Git address**. Winc finds
+`plugins/winc` and downloads the matching archive from the `winc-binaries`
+release.
 
-For plugin development, run `mise run package:winc-plugin` and load
-`plugins/winc` with **Load Development Plugin**.
+From a local ZIP, build the ZIP for the platform and architecture that runs
+Winc, then use **Settings → Plugins → Add Plugin → Choose ZIP archive**.
+
+Enable **Pi × IDE** and approve its permissions: start the bundled executable
+and read files in the workspace.
+
+For plugin development, run `mise run package:winc-plugin` and load `plugins/winc`
+with **Load Development Plugin**.
 
 See `docs/how-to/install-winc.md` for the full guide, including how to attach a
 selection and known limitations.

@@ -38,7 +38,7 @@ pi -e ./packages/pi/src/index.ts
 | `mise run test`                    | 编译 + 运行单元测试                                                                                                                                       |
 | `mise run package:vsix`            | 打包 VS Code 扩展为 VSIX                                                                                                                                  |
 | `mise run package:winc-plugin`     | 构建独立 Winc 插件程序及当前平台的 ZIP，输出到 `dist/winc-plugin/`                                                                                        |
-| `mise run package:winc-plugin:all` | 构建全部受支持平台的独立 Winc 插件 ZIP                                                                                                                    |
+| `mise run package:winc-plugin:all` | 构建全部受支持平台的 Winc 插件程序并更新 `plugins/winc/plugin.json` 的 `main.binaries` 哈希                                                               |
 | `mise run compile:jetbrains`       | 用 Gradle 编译并测试 JetBrains 插件                                                                                                                       |
 | `mise run package:jetbrains`       | 将 JetBrains 插件打包为 `plugins/jetbrains/build/distributions/` 下的 ZIP                                                                                 |
 | `mise run verify:jetbrains`        | 对配置的目标 IDE 运行 IntelliJ Plugin Verifier                                                                                                            |

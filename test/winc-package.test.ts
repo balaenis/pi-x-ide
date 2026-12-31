@@ -4,13 +4,19 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
+interface WincBinary {
+  url: string;
+  sha256: string;
+  size: number;
+}
+
 interface WincManifest {
   permissions: Array<string | { kind: string; command?: string }>;
   requires?: unknown;
   main: {
     command: string | Record<string, string>;
     documents?: string[];
-    binaries?: Record<string, unknown>;
+    binaries?: Record<string, WincBinary>;
   };
 }
 
@@ -30,6 +36,19 @@ void test("winc plugin manifest runs a bundled executable without Node.js", asyn
     windows: "${plugin:dir}/.winc-bin/pi-x-ide-winc.exe",
   });
   assert.deepEqual(manifest.main.documents, ["*"]);
+
+  const targets = ["macos-arm64", "macos-x64", "linux-arm64", "linux-x64", "windows-arm64", "windows-x64"];
+  const binaries = manifest.main.binaries;
+  if (!binaries) throw new Error("plugins/winc/plugin.json has no main.binaries");
+  assert.deepEqual(Object.keys(binaries).sort(), [...targets].sort());
+  for (const target of targets) {
+    const entry: WincBinary | undefined = binaries[target];
+    if (!entry) throw new Error(`plugins/winc/plugin.json has no ${target} binary`);
+    assert.match(entry.sha256, /^[0-9a-f]{64}$/);
+    assert.ok(entry.size > 20_000_000 && entry.size <= 256 * 1024 * 1024);
+    const expectedUrl: string = `https://github.com/balaenis/pi-x-ide/releases/download/winc-binaries/pi-x-ide-winc-${target}-${entry.sha256.slice(0, 16)}.zip`;
+    assert.equal(entry.url, expectedUrl);
+  }
 
   const commands = manifest.permissions.filter(
     (permission): permission is { kind: string; command: string } =>

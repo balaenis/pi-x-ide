@@ -10,8 +10,35 @@ other integrations, so Pi needs no Winc-specific setup.
 - The [`pi`](https://github.com/earendil-works/pi-coding-agent) CLI installed.
 - The `pi-x-ide` Pi package installed: `pi install npm:pi-x-ide`.
 - Winc 0.4.0 or newer.
-- A Winc plugin ZIP built for the OS and CPU architecture that runs Winc. See
-  [Build the plugin ZIP](#build-the-plugin-zip).
+- A Winc plugin package: install directly from the Git address
+  `https://github.com/balaenis/pi-x-ide.git`, or use a platform ZIP built as
+  described below.
+
+Node.js is not required on the machine that runs Winc. Node.js, Bun, and mise
+are needed only to build the ZIP from this repository.
+
+## Install from a Git address
+
+Winc can clone the repository, find `plugins/winc`, and download the matching
+standalone executable for the current OS and architecture.
+
+1. In Winc, open **Settings → Plugins → Add Plugin → Install from Git address**.
+2. Enter:
+
+   ```text
+   https://github.com/balaenis/pi-x-ide.git
+   ```
+
+3. Winc clones the default branch and verifies the downloaded binary archive
+   against the SHA-256 digest in `plugins/winc/plugin.json`.
+4. Enable **Pi × IDE** and approve its permissions.
+
+Git installation downloads binaries from the `winc-binaries` release. The
+release workflow creates that release and its assets. Until it exists, Winc's
+**Add Plugin** installation (Git, directory, or ZIP) cannot download the binary.
+For local development before a release, build the plugin and load
+`plugins/winc` with **Load Development Plugin**, or copy that folder with its
+`.winc-bin` directory into Winc's plugin directory.
 
 The plugin has no Node.js runtime dependency. Node.js, Bun, and mise are
 needed only to build the ZIP from this repository.
@@ -24,8 +51,9 @@ From this repository, run:
 mise run package:winc-plugin
 ```
 
-The command compiles `src/winc/main.ts` into a standalone executable and writes
-a self-contained plugin ZIP:
+The command compiles `src/winc/main.ts` into a standalone executable, writes
+content-addressed binary archives for `main.binaries` under
+`dist/winc-binaries/`, and writes a self-contained plugin ZIP:
 
 ```
 dist/winc-plugin/pi-x-ide-winc-<platform>-<arch>.zip
@@ -35,16 +63,20 @@ It also places the current host's executable in
 `plugins/winc/.winc-bin/pi-x-ide-winc` (`.exe` on Windows). To build every
 supported target, run `mise run package:winc-plugin:all`. Supported targets are
 `macos-arm64`, `macos-x64`, `linux-arm64`, `linux-x64`, `windows-arm64`, and
-`windows-x64`.
+`windows-x64`. The all-target build also updates the archive URLs, SHA-256
+digests, and sizes in `plugins/winc/plugin.json` `main.binaries`; commit that
+manifest together with code changes that alter the binaries.
 
-## Install the plugin
+## Install from a ZIP archive
 
 1. Start Winc. If **Settings → Plugins** is missing, enable **Plugins** under
    **Settings → Modules**.
 2. Open **Settings → Plugins** and choose **Add Plugin → Choose ZIP archive**
    (选择 ZIP 压缩包).
-3. Select the ZIP for this machine, for example
-   `pi-x-ide-winc-windows-x64.zip`.
+3. Select the plugin ZIP for this machine, for example
+   `pi-x-ide-winc-windows-x64.zip`. Because the manifest declares
+   `main.binaries`, Winc downloads the matching binary archive from the
+   `winc-binaries` release during installation.
 4. Enable **Pi × IDE** and approve its permissions: start the bundled executable
    and read files in the current workspace.
 
@@ -111,10 +143,10 @@ refreshes it every 15 minutes.
 
 ## Limitations
 
-- **Platform-specific ZIP.** The plugin package contains a native executable for
-  one OS and architecture. Install the ZIP that matches the machine running
-  Winc. Winc has no automatic installer for this package, so update by installing
-  a newly built ZIP.
+- **Platform-specific packages.** Each plugin ZIP and binary archive contains
+  one native executable for one OS and architecture. Git installation picks the
+  matching archive automatically; with a ZIP, choose the one that matches the
+  machine running Winc. Update by installing a new ZIP or reinstalling from Git.
 - **Local workspaces only.** SSH and other remote workspaces have no local
   `path`; the plugin does not advertise a lock file for them. Remote `path:
   null` entries, including attached remote folders, are ignored.

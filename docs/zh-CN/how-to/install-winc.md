@@ -7,9 +7,25 @@ Winc 支持使用一个 Winc **代码插件**。插件进程是一个独立可�
 - 已安装 [`pi`](https://github.com/earendil-works/pi-coding-agent) CLI。
 - 已安装 Pi 包：`pi install npm:pi-x-ide`。
 - Winc 0.4.0 或更新版本。
-- 一份适用于运行 Winc 的操作系统和 CPU 架构的插件 ZIP。见[构建插件 ZIP](#构建插件-zip)。
+- 一份 Winc 插件包：可以直接从 Git 地址 `https://github.com/balaenis/pi-x-ide.git` 安装，或使用下面构建的平台 ZIP。
 
 插件运行时不需要 Node.js。只有从本仓库构建 ZIP 时才需要 Node.js、Bun 和 mise。
+
+## 从 Git 地址安装
+
+Winc 可以克隆本仓库，找到 `plugins/winc`，并下载适用于当前系统和架构的独立可执行程序。
+
+1. 在 Winc 中打开 **Settings → Plugins → Add Plugin → 从 Git 地址安装**。
+2. 输入：
+
+   ```text
+   https://github.com/balaenis/pi-x-ide.git
+   ```
+
+3. Winc 克隆默认分支，并用 `plugins/winc/plugin.json` 中的 SHA-256 校验下载的二进制压缩包。
+4. 启用 **Pi × IDE** 并批准权限。
+
+从 Git 安装会从 `winc-binaries` 发布下载二进制归档。该发布及其资产由发布工作流创建。在它存在之前，Winc 的 **添加插件**安装（Git、目录或 ZIP）无法下载二进制。发布前本地开发时，请先构建插件，再用 **加载开发插件** 加载 `plugins/winc`，或把该目录连同 `.winc-bin` 目录复制到 Winc 的插件目录。
 
 ## 构建插件 ZIP
 
@@ -19,19 +35,19 @@ Winc 支持使用一个 Winc **代码插件**。插件进程是一个独立可�
 mise run package:winc-plugin
 ```
 
-命令把 `src/winc/main.ts` 编译成独立可执行程序，并写出一个自包含的插件 ZIP：
+命令把 `src/winc/main.ts` 编译成独立可执行程序，在 `dist/winc-binaries/` 下写出供 `main.binaries` 使用的按内容寻址的二进制归档，并写出一个自包含的插件 ZIP：
 
 ```
 dist/winc-plugin/pi-x-ide-winc-<platform>-<arch>.zip
 ```
 
-同时把当前宿主机的可执行程序放入 `plugins/winc/.winc-bin/pi-x-ide-winc`（Windows 上为 `.exe`）。要构建全部受支持目标，运行 `mise run package:winc-plugin:all`。受支持的目标为 `macos-arm64`、`macos-x64`、`linux-arm64`、`linux-x64`、`windows-arm64`、`windows-x64`。
+同时把当前宿主机的可执行程序放入 `plugins/winc/.winc-bin/pi-x-ide-winc`（Windows 上为 `.exe`）。要构建全部受支持目标，运行 `mise run package:winc-plugin:all`。受支持的目标为 `macos-arm64`、`macos-x64`、`linux-arm64`、`linux-x64`、`windows-arm64`、`windows-x64`。构建全部目标时还会更新 `plugins/winc/plugin.json` 中 `main.binaries` 的归档地址、SHA-256 和大小；改变二进制内容的代码改动应与更新后的清单一起提交。
 
-## 安装插件
+## 从 ZIP 压缩包安装
 
 1. 启动 Winc。如果没有 **Settings → Plugins**，先在 **Settings → Modules** 中启用 **Plugins**。
 2. 打开 **Settings → Plugins**，选择 **添加插件 → 选择 ZIP 压缩包**。
-3. 选择适用于本机的 ZIP，例如 `pi-x-ide-winc-windows-x64.zip`。
+3. 选择适用于本机的插件 ZIP，例如 `pi-x-ide-winc-windows-x64.zip`。由于清单声明了 `main.binaries`，Winc 会在安装期间从 `winc-binaries` 发布下载匹配的二进制归档。
 4. 启用 **Pi × IDE** 并批准权限：启动插件自带的程序，以及读取当前工作区内的文件。
 
 开发插件时，运行 `mise run package:winc-plugin` 后也可以用 **加载开发插件** 原地加载 `plugins/winc`（此时其 `.winc-bin` 目录已有可执行程序）。
@@ -78,7 +94,7 @@ Winc 位置从 1 起计数，列按 Unicode 标量计。插件把它们转换为
 
 ## 限制
 
-- **按平台打包的 ZIP。** 插件包只包含适用于一种系统和架构的可执行程序。请安装与运行 Winc 的机器匹配的 ZIP。Winc 没有该包的自动安装器，更新时请安装重新构建的 ZIP。
+- **按平台打包。** 每个插件 ZIP 和二进制归档只包含适用于一种系统和架构的可执行程序。从 Git 安装时会自动选择匹配的归档；使用 ZIP 时请选择与运行 Winc 的机器匹配的一份。更新时请安装新的 ZIP 或从 Git 重新安装。
 - **仅支持本地工作区。** SSH 等远程工作区没有本地 `path`，插件不为它们写入 lock file。`path: null` 的远程条目（包括附加的远程目录）会被忽略。
 - **工作区范围。** Winc 只允许插件访问已打开工作区内的文件。工作区外的活跃文件不会产生选区快照。
 - **大文档。** Winc 向插件提供最大 16 MiB 的编辑器文本。更大的文件无法取得选区文字；如果活跃路径已知，Pi 仍可显示当前文件，范围为空。
