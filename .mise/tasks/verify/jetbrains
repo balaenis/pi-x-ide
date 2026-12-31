@@ -12,4 +12,4 @@
 #   - Gradle execution flags: --dry-run, --info, --debug, --stacktrace, --scan
 set -euo pipefail
 
-cd ide-plugins/jetbrains && ./gradlew verifyPlugin "$@"
+cd plugins/jetbrains && ./gradlew verifyPlugin "$@"

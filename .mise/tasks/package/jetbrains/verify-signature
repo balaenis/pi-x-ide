@@ -49,7 +49,7 @@ export CERTIFICATE_CHAIN_FILE PRIVATE_KEY PRIVATE_KEY_PASSWORD
 # Pre-flight check: verifyPluginSignature uses @SkipWhenEmpty, so if the signed
 # zip is missing it silently NO-SOURCEs and reports BUILD SUCCESSFUL without
 # actually verifying anything. Fail loudly instead.
-SIGNED_ZIP_GLOB="ide-plugins/jetbrains/build/distributions/*-signed.zip"
+SIGNED_ZIP_GLOB="plugins/jetbrains/build/distributions/*-signed.zip"
 shopt -s nullglob
 SIGNED_ZIPS=( $SIGNED_ZIP_GLOB )
 shopt -u nullglob
@@ -61,6 +61,6 @@ fi
 # (which wires certificateChainFile to CERTIFICATE_CHAIN_FILE) can't be serialized
 # by Gradle's configuration cache. Verification is an occasional manual step, so
 # skipping the cache has negligible cost.
-cd ide-plugins/jetbrains && ./gradlew verifyPluginSignature --no-configuration-cache "$@"
+cd plugins/jetbrains && ./gradlew verifyPluginSignature --no-configuration-cache "$@"
 
 echo "Plugin signature verified: ${SIGNED_ZIPS[*]}"

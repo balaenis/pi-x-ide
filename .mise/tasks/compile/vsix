@@ -3,4 +3,4 @@
 #MISE depends=["setup"]
 set -euo pipefail
 
-bun run --filter './ide-plugins/vscode' compile
+bun run --filter './plugins/vscode' compile

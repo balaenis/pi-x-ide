@@ -23,7 +23,7 @@ const FIXTURES = {
       files: ["packages/pi/src/reconnect.ts", "packages/pi-roam/server.ts"],
     },
   ],
-  "nvim-only": [{ sha: "nvim", message: "feat: adjust Neovim", files: ["ide-plugins/nvim/lua/pi-x-ide.lua"] }],
+  "nvim-only": [{ sha: "nvim", message: "feat: adjust Neovim", files: ["plugins/nvim/lua/pi-x-ide.lua"] }],
   "lockfile-fix": [{ sha: "lockfix", message: "fix: correct the lockfile", files: ["bun.lock"] }],
   history: [
     { sha: "roam-new", message: "feat: add a Roam-only control", files: ["packages/pi-roam/server.ts"] },
@@ -76,9 +76,9 @@ export async function planFixture(name, root = REPO_ROOT) {
 export async function versionsAfterUpdates(updates, root = REPO_ROOT) {
   const paths = [
     "package.json",
-    "ide-plugins/vscode/package.json",
-    "ide-plugins/jetbrains/gradle.properties",
-    "ide-plugins/winc/plugin.json",
+    "plugins/vscode/package.json",
+    "plugins/jetbrains/gradle.properties",
+    "plugins/winc/plugin.json",
     "src/shared/version.ts",
   ];
   const versions = {};

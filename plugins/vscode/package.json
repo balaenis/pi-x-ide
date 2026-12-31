@@ -9,7 +9,7 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/balaenis/pi-x-ide",
-    "directory": "ide-plugins/vscode"
+    "directory": "plugins/vscode"
   },
   "bugs": {
     "url": "https://github.com/balaenis/pi-x-ide/issues"

@@ -23,7 +23,7 @@
         "typescript": "^7.1.2",
       },
     },
-    "ide-plugins/vscode": {
+    "plugins/vscode": {
       "name": "pi-x-ide",
       "version": "1.21.0",
       "dependencies": {
@@ -1164,7 +1164,7 @@
 
     "pend": ["pend@1.2.0", "", {}, "sha512-F3asv42UuXchdzt+xXqfW1OGlVBe+mxa2mqI0pg5yAHZPvFmY3Y6drSf/GQ1A86WgWEN9Kzh/WrgKa6iGcHXLg=="],
 
-    "pi-x-ide": ["pi-x-ide@workspace:ide-plugins/vscode"],
+    "pi-x-ide": ["pi-x-ide@workspace:plugins/vscode"],
 
     "pi-x-ide-roam": ["pi-x-ide-roam@workspace:packages/pi-roam"],
 

@@ -25,4 +25,4 @@ else
   echo "Signing env vars not fully set — running ${GRADLE_TASK} (produces unsigned zip)."
 fi
 
-cd ide-plugins/jetbrains && ./gradlew "${GRADLE_TASK}" "$@"
+cd plugins/jetbrains && ./gradlew "${GRADLE_TASK}" "$@"

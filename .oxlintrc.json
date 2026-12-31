@@ -12,15 +12,15 @@
   },
   "ignorePatterns": [
     "dist/",
-    "ide-plugins/nvim/bin/",
-    "ide-plugins/vscode/out/",
-    "ide-plugins/vscode/dist/",
-    "ide-plugins/jetbrains/.gradle/",
-    "ide-plugins/jetbrains/.intellijPlatform/",
-    "ide-plugins/jetbrains/build/",
-    "ide-plugins/jetbrains/out/",
-    "ide-plugins/jetbrains/run/",
-    "ide-plugins/jetbrains/sandbox/",
+    "plugins/nvim/bin/",
+    "plugins/vscode/out/",
+    "plugins/vscode/dist/",
+    "plugins/jetbrains/.gradle/",
+    "plugins/jetbrains/.intellijPlatform/",
+    "plugins/jetbrains/build/",
+    "plugins/jetbrains/out/",
+    "plugins/jetbrains/run/",
+    "plugins/jetbrains/sandbox/",
     "node_modules/",
     ".pi/",
     ".worktrees/"
@@ -162,7 +162,7 @@
       }
     },
     {
-      "files": ["*.mjs", "scripts/**/*.mjs", "scripts/*.cjs", "ide-plugins/vscode/**/*.mjs"],
+      "files": ["*.mjs", "scripts/**/*.mjs", "scripts/*.cjs", "plugins/vscode/**/*.mjs"],
       "rules": {
         "typescript/no-implied-eval": "off",
         "typescript/no-require-imports": "off",

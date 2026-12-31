@@ -9,7 +9,7 @@ import { zipSync } from "fflate";
 const production = process.argv.includes("--production");
 const compileAll = process.argv.includes("--target=all");
 
-const pluginDir = "ide-plugins/winc";
+const pluginDir = "plugins/winc";
 const hostBinDir = join(pluginDir, ".winc-bin");
 const outDir = "dist/winc-plugin";
 const entryPoint = "src/winc/main.ts";

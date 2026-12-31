@@ -25,7 +25,7 @@ mise run package:winc-plugin
 dist/winc-plugin/pi-x-ide-winc-<platform>-<arch>.zip
 ```
 
-同时把当前宿主机的可执行程序放入 `ide-plugins/winc/.winc-bin/pi-x-ide-winc`（Windows 上为 `.exe`）。要构建全部受支持目标，运行 `mise run package:winc-plugin:all`。受支持的目标为 `macos-arm64`、`macos-x64`、`linux-arm64`、`linux-x64`、`windows-arm64`、`windows-x64`。
+同时把当前宿主机的可执行程序放入 `plugins/winc/.winc-bin/pi-x-ide-winc`（Windows 上为 `.exe`）。要构建全部受支持目标，运行 `mise run package:winc-plugin:all`。受支持的目标为 `macos-arm64`、`macos-x64`、`linux-arm64`、`linux-x64`、`windows-arm64`、`windows-x64`。
 
 ## 安装插件
 
@@ -34,7 +34,7 @@ dist/winc-plugin/pi-x-ide-winc-<platform>-<arch>.zip
 3. 选择适用于本机的 ZIP，例如 `pi-x-ide-winc-windows-x64.zip`。
 4. 启用 **Pi × IDE** 并批准权限：启动插件自带的程序，以及读取当前工作区内的文件。
 
-开发插件时，运行 `mise run package:winc-plugin` 后也可以用 **加载开发插件** 原地加载 `ide-plugins/winc`（此时其 `.winc-bin` 目录已有可执行程序）。
+开发插件时，运行 `mise run package:winc-plugin` 后也可以用 **加载开发插件** 原地加载 `plugins/winc`（此时其 `.winc-bin` 目录已有可执行程序）。
 
 启用插件不会立即启动进程。窗口中有文本文档打开时，进程才会启动。
 

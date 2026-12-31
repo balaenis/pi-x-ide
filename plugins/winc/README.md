@@ -25,8 +25,8 @@ mise run package:winc-plugin:all   # macOS, Linux, Windows (x64 and arm64)
 
 Outputs:
 
-- `ide-plugins/winc/.winc-bin/pi-x-ide-winc` (`.exe` on Windows): host binary
-  for loading `ide-plugins/winc` as a development plugin or copying the folder.
+- `plugins/winc/.winc-bin/pi-x-ide-winc` (`.exe` on Windows): host binary
+  for loading `plugins/winc` as a development plugin or copying the folder.
 - `dist/winc-plugin/pi-x-ide-winc-<platform>-<arch>.zip`: self-contained plugin
   package containing the manifest, locales, README, and `.winc-bin` executable
   for that platform and architecture.
@@ -40,7 +40,7 @@ Outputs:
    and read files in the workspace.
 
 For plugin development, run `mise run package:winc-plugin` and load
-`ide-plugins/winc` with **Load Development Plugin**.
+`plugins/winc` with **Load Development Plugin**.
 
 See `docs/how-to/install-winc.md` for the full guide, including how to attach a
 selection and known limitations.

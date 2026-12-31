@@ -34,18 +34,18 @@ pi -e ./packages/pi/src/index.ts
 
 All build and check commands are defined as `mise run` tasks (see `.mise/tasks/`):
 
-| Command                            | Description                                                                                                                                                            |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mise run build`                   | Build Pi-side TypeScript -> `dist/` + Neovim sidecar -> `ide-plugins/nvim/bin/` + Winc plugin ZIP -> `dist/winc-plugin/` + VS Code bundle -> `ide-plugins/vscode/out/` |
-| `mise run typecheck`               | Type-check only (no output files)                                                                                                                                      |
-| `mise run test`                    | Build + run unit tests                                                                                                                                                 |
-| `mise run package:vsix`            | Package the VS Code extension as a VSIX                                                                                                                                |
-| `mise run package:winc-plugin`     | Build the standalone Winc plugin binary and platform ZIP under `dist/winc-plugin/`                                                                                     |
-| `mise run package:winc-plugin:all` | Build standalone Winc plugin ZIPs for all supported platforms                                                                                                          |
-| `mise run compile:jetbrains`       | Compile and test the JetBrains plugin with Gradle                                                                                                                      |
-| `mise run package:jetbrains`       | Package the JetBrains plugin ZIP under `ide-plugins/jetbrains/build/distributions/`                                                                                    |
-| `mise run verify:jetbrains`        | Run the IntelliJ Plugin Verifier for the configured target IDE                                                                                                         |
-| `mise run check:config-schema`     | Verify `schemas/config.json` is in sync with the config registry                                                                                                       |
+| Command                            | Description                                                                                                                                                    |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mise run build`                   | Build Pi-side TypeScript -> `dist/` + Neovim sidecar -> `plugins/nvim/bin/` + Winc plugin ZIP -> `dist/winc-plugin/` + VS Code bundle -> `plugins/vscode/out/` |
+| `mise run typecheck`               | Type-check only (no output files)                                                                                                                              |
+| `mise run test`                    | Build + run unit tests                                                                                                                                         |
+| `mise run package:vsix`            | Package the VS Code extension as a VSIX                                                                                                                        |
+| `mise run package:winc-plugin`     | Build the standalone Winc plugin binary and platform ZIP under `dist/winc-plugin/`                                                                             |
+| `mise run package:winc-plugin:all` | Build standalone Winc plugin ZIPs for all supported platforms                                                                                                  |
+| `mise run compile:jetbrains`       | Compile and test the JetBrains plugin with Gradle                                                                                                              |
+| `mise run package:jetbrains`       | Package the JetBrains plugin ZIP under `plugins/jetbrains/build/distributions/`                                                                                |
+| `mise run verify:jetbrains`        | Run the IntelliJ Plugin Verifier for the configured target IDE                                                                                                 |
+| `mise run check:config-schema`     | Verify `schemas/config.json` is in sync with the config registry                                                                                               |
 
 ## Test the VS Code extension locally
 
@@ -62,7 +62,7 @@ All build and check commands are defined as `mise run` tasks (see `.mise/tasks/`
 
 ```bash
 mise run package:vsix
-cd ide-plugins/vscode && code --install-extension dist/pi-x-ide-$(node -p "require('./package.json').version").vsix
+cd plugins/vscode && code --install-extension dist/pi-x-ide-$(node -p "require('./package.json').version").vsix
 ```
 
 The extension installed this way runs in all VS Code windows, independent of the
@@ -82,7 +82,7 @@ You should see a file like `vscode-12345-48123.lock`. If not, run
 Run a sandbox IDE:
 
 ```bash
-cd ide-plugins/jetbrains
+cd plugins/jetbrains
 ./gradlew runIde
 ```
 
@@ -92,7 +92,7 @@ Build the installable plugin ZIP:
 mise run package:jetbrains
 ```
 
-The ZIP is written under `ide-plugins/jetbrains/build/distributions/`. For a smoke
+The ZIP is written under `plugins/jetbrains/build/distributions/`. For a smoke
 test, open this repository in the sandbox IDE, start `pi` from the same directory,
 open and select text in a local file, then press `Ctrl+Alt+K` or run
 **Pi x IDE: Attach Selection**. Pi should receive an `@relative/path#Lx-Ly`

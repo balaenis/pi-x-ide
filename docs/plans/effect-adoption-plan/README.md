@@ -51,7 +51,7 @@ After phases that touch `@shared/*` consumed by VS Code:
 
 ```bash
 mise run build
-# optional: compare ide-plugins/vscode/out/extension.js size vs main
+# optional: compare plugins/vscode/out/extension.js size vs main
 ```
 
 ## Non-goals (all phases)

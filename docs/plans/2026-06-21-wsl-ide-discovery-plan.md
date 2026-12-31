@@ -2,7 +2,7 @@
 
 **Goal:** Make pi-x-ide discover and connect to IDE plugins across WSL2 and Windows boundaries with Claude Code-style lock directory scanning, host resolution, and path normalization.
 
-**Inputs:** User request to analyze how Claude Code connects without a `host` field; local Claude Code evidence from `~/.claude/ide/*.lock`, `~/.vscode-server/extensions/anthropic.claude-code-2.1.183-linux-x64/extension.js`, and the decompiled `~/.local/share/claude/versions/2.1.177` CLI; current pi-x-ide evidence from `src/shared/lock-file.ts`, `src/pi/discovery.ts`, `src/pi/connection.ts`, `src/pi/zed.ts`, `src/shared/paths.ts`, `src/shared/format.ts`, `ide-plugins/vscode/src/lock-file.ts`, and `ide-plugins/jetbrains/src/main/kotlin/com/balaenis/pixide/lock/PiXIdeLockFileManager.kt`.
+**Inputs:** User request to analyze how Claude Code connects without a `host` field; local Claude Code evidence from `~/.claude/ide/*.lock`, `~/.vscode-server/extensions/anthropic.claude-code-2.1.183-linux-x64/extension.js`, and the decompiled `~/.local/share/claude/versions/2.1.177` CLI; current pi-x-ide evidence from `src/shared/lock-file.ts`, `src/pi/discovery.ts`, `src/pi/connection.ts`, `src/pi/zed.ts`, `src/shared/paths.ts`, `src/shared/format.ts`, `plugins/vscode/src/lock-file.ts`, and `plugins/jetbrains/src/main/kotlin/com/balaenis/pixide/lock/PiXIdeLockFileManager.kt`.
 
 **Assumptions:**
 
@@ -31,21 +31,21 @@
 - Modify: `src/pi/zed.ts` — replace local WSL/path helpers with imports from `src/shared/platform.ts` while preserving Zed behavior.
 - Modify: `src/shared/config-options.ts` — register `PI_X_IDE_HOST_OVERRIDE` so it can be configured via `~/.pi/config.json` environment overlays.
 - Regenerate: `schemas/config.json` — keep the public config schema in sync after adding `PI_X_IDE_HOST_OVERRIDE`.
-- Modify: `ide-plugins/vscode/src/lock-file.ts` — rely on shared lock-file creation so VS Code lock files include `runningInWindows`.
-- Modify: `ide-plugins/jetbrains/src/main/kotlin/com/balaenis/pixide/protocol/PiXIdeProtocol.kt` — add `runningInWindows` to the JetBrains lock-file data class.
-- Modify: `ide-plugins/jetbrains/src/main/kotlin/com/balaenis/pixide/lock/PiXIdeLockFileManager.kt` — set `runningInWindows = System.getProperty("os.name").startsWith("Windows", ignoreCase = true)` in JetBrains lock files.
-- Create: `ide-plugins/jetbrains/src/main/kotlin/com/balaenis/pixide/util/PiXIdeWslPath.kt` — parse Windows WSL UNC project paths and convert them to WSL Linux paths for terminal launch decisions.
-- Modify: `ide-plugins/jetbrains/src/main/kotlin/com/balaenis/pixide/actions/PiXIdeOpenTerminalAction.kt` — run `wsl.exe -d <distro> --cd <linux-path> pi` when the project base path is a WSL UNC path on Windows.
+- Modify: `plugins/vscode/src/lock-file.ts` — rely on shared lock-file creation so VS Code lock files include `runningInWindows`.
+- Modify: `plugins/jetbrains/src/main/kotlin/com/balaenis/pixide/protocol/PiXIdeProtocol.kt` — add `runningInWindows` to the JetBrains lock-file data class.
+- Modify: `plugins/jetbrains/src/main/kotlin/com/balaenis/pixide/lock/PiXIdeLockFileManager.kt` — set `runningInWindows = System.getProperty("os.name").startsWith("Windows", ignoreCase = true)` in JetBrains lock files.
+- Create: `plugins/jetbrains/src/main/kotlin/com/balaenis/pixide/util/PiXIdeWslPath.kt` — parse Windows WSL UNC project paths and convert them to WSL Linux paths for terminal launch decisions.
+- Modify: `plugins/jetbrains/src/main/kotlin/com/balaenis/pixide/actions/PiXIdeOpenTerminalAction.kt` — run `wsl.exe -d <distro> --cd <linux-path> pi` when the project base path is a WSL UNC path on Windows.
 - Modify: `README.md` — document WSL2 behavior, the host override variable, and JetBrains/VS Code Windows-side lock discovery.
 - Modify: `README.zh-CN.md` — mirror the WSL2 behavior documentation in Chinese.
 - Modify: `docs/specs/ide-protocol.md` — document optional `runningInWindows`, host-resolution behavior, and WSL lock-directory scanning.
-- Modify: `ide-plugins/jetbrains/README.md` — add JetBrains WSL2 manual smoke-test steps.
+- Modify: `plugins/jetbrains/README.md` — add JetBrains WSL2 manual smoke-test steps.
 - Test: `test/shared.test.ts` — lock-file schema, runningInWindows metadata, path normalization, and mention formatting coverage.
 - Test: `test/connection.test.ts` — host resolution and WebSocket connection behavior with WSL/Windows-side lock metadata.
 - Test: `test/zed.test.ts` — ensure Zed WSL path and DB detection keep working after helper extraction.
 - Test: `test/ide-server.test.ts` or `test/connection.test.ts` — ensure host override and resolved host are used without changing WebSocket auth.
-- Test: `ide-plugins/jetbrains/src/test/kotlin/com/balaenis/pixide/lock/PiXIdeLockFileManagerTest.kt` — JetBrains lock-file metadata includes `runningInWindows` when injected/tested as Windows.
-- Test: `ide-plugins/jetbrains/src/test/kotlin/com/balaenis/pixide/util/PiXIdeWslPathTest.kt` — WSL UNC path parsing and `wsl.exe` command construction.
+- Test: `plugins/jetbrains/src/test/kotlin/com/balaenis/pixide/lock/PiXIdeLockFileManagerTest.kt` — JetBrains lock-file metadata includes `runningInWindows` when injected/tested as Windows.
+- Test: `plugins/jetbrains/src/test/kotlin/com/balaenis/pixide/util/PiXIdeWslPathTest.kt` — WSL UNC path parsing and `wsl.exe` command construction.
 
 ## Tasks
 
@@ -58,11 +58,11 @@
 - Modify: `src/shared/protocol.ts`
 - Modify: `src/shared/schema.ts`
 - Modify: `src/shared/lock-file.ts`
-- Modify: `ide-plugins/vscode/src/lock-file.ts`
-- Modify: `ide-plugins/jetbrains/src/main/kotlin/com/balaenis/pixide/protocol/PiXIdeProtocol.kt`
-- Modify: `ide-plugins/jetbrains/src/main/kotlin/com/balaenis/pixide/lock/PiXIdeLockFileManager.kt`
+- Modify: `plugins/vscode/src/lock-file.ts`
+- Modify: `plugins/jetbrains/src/main/kotlin/com/balaenis/pixide/protocol/PiXIdeProtocol.kt`
+- Modify: `plugins/jetbrains/src/main/kotlin/com/balaenis/pixide/lock/PiXIdeLockFileManager.kt`
 - Test: `test/shared.test.ts`
-- Test: `ide-plugins/jetbrains/src/test/kotlin/com/balaenis/pixide/lock/PiXIdeLockFileManagerTest.kt`
+- Test: `plugins/jetbrains/src/test/kotlin/com/balaenis/pixide/lock/PiXIdeLockFileManagerTest.kt`
 
 **Steps:**
 
@@ -70,7 +70,7 @@
 - [ ] Update `isIdeLockFile()` in `src/shared/schema.ts` so `runningInWindows` is accepted when absent or boolean, and rejected when it is a string, number, or object.
 - [ ] Extend `CreateIdeLockFileOptions` in `src/shared/lock-file.ts` with `runningInWindows?: boolean`; set the lock field to `options.runningInWindows ?? process.platform === "win32"`.
 - [ ] Keep `host: "127.0.0.1"` in `createIdeLockFile()` for compatibility; do not rename lock files to `<port>.lock`.
-- [ ] Keep `ide-plugins/vscode/src/lock-file.ts` using `createIdeLockFile()` so VS Code lock files automatically inherit the metadata.
+- [ ] Keep `plugins/vscode/src/lock-file.ts` using `createIdeLockFile()` so VS Code lock files automatically inherit the metadata.
 - [ ] Add `runningInWindows: Boolean = System.getProperty("os.name").startsWith("Windows", ignoreCase = true)` to JetBrains `IdeLockFile` construction.
 - [ ] Add a JetBrains lock manager constructor parameter or test seam for `runningInWindows` so tests can assert both `true` and `false` without depending on the host OS.
 - [ ] Add `test/shared.test.ts` coverage for lock files with no `runningInWindows`, `runningInWindows: true`, `runningInWindows: false`, and invalid `runningInWindows: "true"`.
@@ -82,7 +82,7 @@
 - Expected: TypeScript compiles with the optional lock-file field.
 - Run: `bun run test -- test/shared.test.ts`
 - Expected: New schema tests pass and existing lock-file tests still pass.
-- Run: `cd ide-plugins/jetbrains && ./gradlew test --tests com.balaenis.pixide.lock.PiXIdeLockFileManagerTest -PlocalIdePath=$HOME/.cache/pi-x-ide/idea-2026.1.3`
+- Run: `cd plugins/jetbrains && ./gradlew test --tests com.balaenis.pixide.lock.PiXIdeLockFileManagerTest -PlocalIdePath=$HOME/.cache/pi-x-ide/idea-2026.1.3`
 - Expected: JetBrains lock-file tests pass and generated JSON includes the new boolean field.
 
 ### Task 2: Extract Shared WSL and Path Normalization Helpers
@@ -224,9 +224,9 @@
 
 **Files:**
 
-- Create: `ide-plugins/jetbrains/src/main/kotlin/com/balaenis/pixide/util/PiXIdeWslPath.kt`
-- Modify: `ide-plugins/jetbrains/src/main/kotlin/com/balaenis/pixide/actions/PiXIdeOpenTerminalAction.kt`
-- Test: `ide-plugins/jetbrains/src/test/kotlin/com/balaenis/pixide/util/PiXIdeWslPathTest.kt`
+- Create: `plugins/jetbrains/src/main/kotlin/com/balaenis/pixide/util/PiXIdeWslPath.kt`
+- Modify: `plugins/jetbrains/src/main/kotlin/com/balaenis/pixide/actions/PiXIdeOpenTerminalAction.kt`
+- Test: `plugins/jetbrains/src/test/kotlin/com/balaenis/pixide/util/PiXIdeWslPathTest.kt`
 
 **Steps:**
 
@@ -241,9 +241,9 @@
 
 **Validation:**
 
-- Run: `cd ide-plugins/jetbrains && ./gradlew test --tests com.balaenis.pixide.util.PiXIdeWslPathTest -PlocalIdePath=$HOME/.cache/pi-x-ide/idea-2026.1.3`
+- Run: `cd plugins/jetbrains && ./gradlew test --tests com.balaenis.pixide.util.PiXIdeWslPathTest -PlocalIdePath=$HOME/.cache/pi-x-ide/idea-2026.1.3`
 - Expected: WSL UNC parsing and terminal command tests pass.
-- Run: `cd ide-plugins/jetbrains && ./gradlew test -PlocalIdePath=$HOME/.cache/pi-x-ide/idea-2026.1.3`
+- Run: `cd plugins/jetbrains && ./gradlew test -PlocalIdePath=$HOME/.cache/pi-x-ide/idea-2026.1.3`
 - Expected: All JetBrains plugin tests pass.
 
 ### Task 7: Document WSL2 Behavior and Manual Smoke Tests
@@ -255,7 +255,7 @@
 - Modify: `README.md`
 - Modify: `README.zh-CN.md`
 - Modify: `docs/specs/ide-protocol.md`
-- Modify: `ide-plugins/jetbrains/README.md`
+- Modify: `plugins/jetbrains/README.md`
 
 **Steps:**
 
@@ -284,9 +284,9 @@
 - Expected: Root TypeScript and VS Code workspace TypeScript compile.
 - Run: `bun run test`
 - Expected: Root test suite passes, including WSL discovery, host resolution, path normalization, lock-file schema, Zed regression, and connection tests.
-- Run: `cd ide-plugins/jetbrains && ./gradlew test -PlocalIdePath=$HOME/.cache/pi-x-ide/idea-2026.1.3`
+- Run: `cd plugins/jetbrains && ./gradlew test -PlocalIdePath=$HOME/.cache/pi-x-ide/idea-2026.1.3`
 - Expected: JetBrains Kotlin tests pass, including lock metadata and WSL terminal helper tests.
-- Run: `cd ide-plugins/jetbrains && ./gradlew buildPlugin verifyPlugin -PlocalIdePath=$HOME/.cache/pi-x-ide/idea-2026.1.3`
+- Run: `cd plugins/jetbrains && ./gradlew buildPlugin verifyPlugin -PlocalIdePath=$HOME/.cache/pi-x-ide/idea-2026.1.3`
 - Expected: Plugin ZIP builds and Plugin Verifier reports Compatible against the configured IDEA target; existing experimental Terminal API warnings remain expected unless JetBrains promotes the API.
 - Manual smoke test: run Windows JetBrains with a WSL UNC project, start Pi in the matching WSL distro, run `/ide list` and `/ide auto`, select text in JetBrains, press `Ctrl+Alt+K`, and verify Pi inserts a Linux-style `@relative/path#Lx-Ly` mention.
 - Manual smoke test: run VS Code Remote WSL and confirm same-host WSL lock files still connect through `127.0.0.1` without host override.

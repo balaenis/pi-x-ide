@@ -31,9 +31,9 @@ export async function readReleaseIdentity(root = REPO_ROOT) {
   const rootManifest = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
   const manifest = JSON.parse(await readFile(join(root, ".release-please-manifest.json"), "utf8"));
   const staged = JSON.parse(await readFile(join(root, "packages/pi/dist/npm/package.json"), "utf8"));
-  const vscode = JSON.parse(await readFile(join(root, "ide-plugins/vscode/package.json"), "utf8"));
-  const gradle = await readFile(join(root, "ide-plugins/jetbrains/gradle.properties"), "utf8");
-  const winc = JSON.parse(await readFile(join(root, "ide-plugins/winc/plugin.json"), "utf8"));
+  const vscode = JSON.parse(await readFile(join(root, "plugins/vscode/package.json"), "utf8"));
+  const gradle = await readFile(join(root, "plugins/jetbrains/gradle.properties"), "utf8");
+  const winc = JSON.parse(await readFile(join(root, "plugins/winc/plugin.json"), "utf8"));
   const shared = await readFile(join(root, "src/shared/version.ts"), "utf8");
   return {
     root: rootManifest.version,

@@ -44,7 +44,7 @@ The shared TypeScript heartbeat scheduler is the only owner of refresh serializa
 - `mise run package:nvim-sidecar` regenerates the committed Neovim sidecar bundle requested by this change.
 - `mise run build` is the final aggregate build required by this plan. It includes root compile, VS Code compile, and Neovim sidecar packaging.
 - `.vscode/launch.json` provides `Run Pi x IDE VS Code Extension`.
-- `ide-plugins/jetbrains/gradlew` provides `runIde`.
+- `plugins/jetbrains/gradlew` provides `runIde`.
 
 ## File Map
 
@@ -54,11 +54,11 @@ The shared TypeScript heartbeat scheduler is the only owner of refresh serializa
 - Modify: `test/shared.test.ts` — verify Pi discovery through `discoverIdeCandidates()` and the existing real WSL directory shape.
 - Modify: `src/nvim/sidecar.ts` — retain one resolved lock directory, connect workspace events to `refreshNow()`, start the shared timer, and await terminal stop before removal.
 - Modify: `test/nvim-sidecar.test.ts` — verify restoration, latest workspace state, custom-directory isolation, and post-stop non-recreation through `startNvimSidecar()`.
-- Regenerate: `ide-plugins/nvim/bin/pi-x-ide-nvim-sidecar.cjs` — ship the updated shared scheduler and Neovim lifecycle runtime.
-- Modify: `ide-plugins/vscode/src/extension.ts` — route workspace-folder events through the shared handle and await shared terminal drain before lock removal.
-- Create: `ide-plugins/jetbrains/src/main/kotlin/com/balaenis/pixide/lock/PiXIdeLockFileHeartbeat.kt` — own the fixed 15-minute Swing heartbeat and synchronous terminal EDT disposal.
-- Create: `ide-plugins/jetbrains/src/test/kotlin/com/balaenis/pixide/lock/PiXIdeLockFileHeartbeatTest.kt` — verify external-deletion recovery and post-disposal inactivity.
-- Modify: `ide-plugins/jetbrains/src/main/kotlin/com/balaenis/pixide/PiXIdeProjectService.kt` — connect heartbeat start and EDT-ordered disposal to project lifecycle.
+- Regenerate: `plugins/nvim/bin/pi-x-ide-nvim-sidecar.cjs` — ship the updated shared scheduler and Neovim lifecycle runtime.
+- Modify: `plugins/vscode/src/extension.ts` — route workspace-folder events through the shared handle and await shared terminal drain before lock removal.
+- Create: `plugins/jetbrains/src/main/kotlin/com/balaenis/pixide/lock/PiXIdeLockFileHeartbeat.kt` — own the fixed 15-minute Swing heartbeat and synchronous terminal EDT disposal.
+- Create: `plugins/jetbrains/src/test/kotlin/com/balaenis/pixide/lock/PiXIdeLockFileHeartbeatTest.kt` — verify external-deletion recovery and post-disposal inactivity.
+- Modify: `plugins/jetbrains/src/main/kotlin/com/balaenis/pixide/PiXIdeProjectService.kt` — connect heartbeat start and EDT-ordered disposal to project lifecycle.
 - Modify: `docs/specs/ide-protocol.md` — define normative consumer liveness and producer heartbeat rules.
 - Modify: `docs/explanation/discovery.md` — explain discovery liveness and heartbeat mechanisms.
 - Modify: `docs/zh-CN/explanation/discovery.md` — mirror the English mechanism explanation.
@@ -69,8 +69,8 @@ The shared TypeScript heartbeat scheduler is the only owner of refresh serializa
 
 - Every new or modified code and test file must start with two comment lines. Each line must start with `ABOUTME: `.
 - Add two-line headers to `src/shared/lock-file-heartbeat.ts`, `test/lock-file-heartbeat.test.ts`, `test/nvim-sidecar.test.ts`, `PiXIdeLockFileHeartbeat.kt`, and `PiXIdeLockFileHeartbeatTest.kt`.
-- Preserve the existing two-line headers in `src/pi/discovery.ts`, `test/shared.test.ts`, `src/nvim/sidecar.ts`, `ide-plugins/vscode/src/extension.ts`, and `PiXIdeProjectService.kt`.
-- Regenerate `ide-plugins/nvim/bin/pi-x-ide-nvim-sidecar.cjs` only through the packaging task. Confirm that its generated two-line `ABOUTME:` header remains present.
+- Preserve the existing two-line headers in `src/pi/discovery.ts`, `test/shared.test.ts`, `src/nvim/sidecar.ts`, `plugins/vscode/src/extension.ts`, and `PiXIdeProjectService.kt`.
+- Regenerate `plugins/nvim/bin/pi-x-ide-nvim-sidecar.cjs` only through the packaging task. Confirm that its generated two-line `ABOUTME:` header remains present.
 - Do not modify `src/shared/lock-file.ts`. Its current header state is outside scope because this plan does not change that file.
 - Documentation files do not require code-file `ABOUTME:` comments.
 
@@ -316,7 +316,7 @@ The shared TypeScript heartbeat scheduler is the only owner of refresh serializa
 
 - Modify: `src/nvim/sidecar.ts`
 - Test: `test/nvim-sidecar.test.ts`
-- Regenerate: `ide-plugins/nvim/bin/pi-x-ide-nvim-sidecar.cjs`
+- Regenerate: `plugins/nvim/bin/pi-x-ide-nvim-sidecar.cjs`
 
 **Steps:**
 
@@ -344,8 +344,8 @@ The shared TypeScript heartbeat scheduler is the only owner of refresh serializa
 - Run (green/source): `mise run compile && node --test --test-name-pattern='restores the sidecar lock with latest workspace only in its custom directory|starts sidecar' dist/test/nvim-sidecar.test.js`
 - Expected: Both sidecar slices pass serially. The fake default lock directory never exists, the custom lock returns with latest workspace state, and awaited stop prevents recreation.
 - Run (green/package): `mise run package:nvim-sidecar`
-- Expected: `ide-plugins/nvim/bin/pi-x-ide-nvim-sidecar.cjs` is regenerated successfully and retains its two-line `ABOUTME:` header.
-- Run (green/artifact): `grep -F 'refreshNow' ide-plugins/nvim/bin/pi-x-ide-nvim-sidecar.cjs`
+- Expected: `plugins/nvim/bin/pi-x-ide-nvim-sidecar.cjs` is regenerated successfully and retains its two-line `ABOUTME:` header.
+- Run (green/artifact): `grep -F 'refreshNow' plugins/nvim/bin/pi-x-ide-nvim-sidecar.cjs`
 - Expected: The committed shipped bundle contains the new shared-handle runtime. Validation does not stop at `dist/src/nvim/sidecar.js`.
 
 ### Task 9: Connect VS Code to the shared scheduler
@@ -356,7 +356,7 @@ The shared TypeScript heartbeat scheduler is the only owner of refresh serializa
 
 **Files:**
 
-- Modify: `ide-plugins/vscode/src/extension.ts`
+- Modify: `plugins/vscode/src/extension.ts`
 
 **Steps:**
 
@@ -388,8 +388,8 @@ The shared TypeScript heartbeat scheduler is the only owner of refresh serializa
 
 **Files:**
 
-- Create: `ide-plugins/jetbrains/src/main/kotlin/com/balaenis/pixide/lock/PiXIdeLockFileHeartbeat.kt`
-- Create: `ide-plugins/jetbrains/src/test/kotlin/com/balaenis/pixide/lock/PiXIdeLockFileHeartbeatTest.kt`
+- Create: `plugins/jetbrains/src/main/kotlin/com/balaenis/pixide/lock/PiXIdeLockFileHeartbeat.kt`
+- Create: `plugins/jetbrains/src/test/kotlin/com/balaenis/pixide/lock/PiXIdeLockFileHeartbeatTest.kt`
 
 **Steps:**
 
@@ -420,7 +420,7 @@ The shared TypeScript heartbeat scheduler is the only owner of refresh serializa
 
 **Files:**
 
-- Modify: `ide-plugins/jetbrains/src/main/kotlin/com/balaenis/pixide/PiXIdeProjectService.kt`
+- Modify: `plugins/jetbrains/src/main/kotlin/com/balaenis/pixide/PiXIdeProjectService.kt`
 
 **Steps:**
 
@@ -435,11 +435,11 @@ The shared TypeScript heartbeat scheduler is the only owner of refresh serializa
 
 **Validation:**
 
-- Run (red/manual): `cd ide-plugins/jetbrains && ./gradlew runIde`
+- Run (red/manual): `cd plugins/jetbrains && ./gradlew runIde`
 - Expected: Before wiring, an externally deleted project lock remains absent after more than 15 minutes.
 - Run (green/compile): `mise run compile:jetbrains -- --tests com.balaenis.pixide.lock.PiXIdeLockFileHeartbeatTest --tests com.balaenis.pixide.lock.PiXIdeLockFileManagerTest`
 - Expected: Production compilation succeeds. Heartbeat and lock-manager tests pass.
-- Run (green/manual): `cd ide-plugins/jetbrains && ./gradlew runIde`
+- Run (green/manual): `cd plugins/jetbrains && ./gradlew runIde`
 - Expected: The lock returns within approximately 15 minutes while the project is open. Closing the project removes it, and synchronous EDT disposal prevents later recreation.
 
 ### Task 12: Define the normative lock lifecycle
@@ -543,7 +543,7 @@ Run after all slices are green:
 - Expected: Root TypeScript, VS Code, and JetBrains compilation paths pass together.
 - Run: `mise run package:nvim-sidecar`
 - Expected: The committed Neovim bundle is regenerated from the final source.
-- Run: `grep -F 'refreshNow' ide-plugins/nvim/bin/pi-x-ide-nvim-sidecar.cjs`
+- Run: `grep -F 'refreshNow' plugins/nvim/bin/pi-x-ide-nvim-sidecar.cjs`
 - Expected: The shipped bundle contains the shared scheduler runtime and retains the generated two-line `ABOUTME:` header.
 - Run: `mise run build`
 - Expected: The aggregate build passes, including root compile, VS Code compile, and Neovim sidecar packaging. The final artifact is not validated only through `dist` source.
@@ -553,7 +553,7 @@ Run after all slices are green:
 Manual validation:
 
 - Use `.vscode/launch.json` and `Run Pi x IDE VS Code Extension`. Trigger a workspace-folder refresh, delete the lock, confirm restoration within approximately 15 minutes, stop the Extension Host, and confirm removal with no later recreation.
-- Run `cd ide-plugins/jetbrains && ./gradlew runIde`. Trigger a project-root refresh, delete the lock, confirm restoration within approximately 15 minutes, close the project, and confirm removal with no later recreation.
+- Run `cd plugins/jetbrains && ./gradlew runIde`. Trigger a project-root refresh, delete the lock, confirm restoration within approximately 15 minutes, close the project, and confirm removal with no later recreation.
 - For automated age tests, use `utimes()` rather than a 24-hour wait.
 - For automated heartbeat tests, use named short intervals, controllable promises, bounded polling, and real timers. Do not use fake timers.
 - Inspect every test call to `writeIdeLockFile()`. Each must pass its real temporary `lockDir` as the third argument.
@@ -597,7 +597,7 @@ Manual validation:
 ## Rollout Notes
 
 - Ship Pi discovery and the VS Code, Neovim, and JetBrains producer heartbeats in one release.
-- Ship the regenerated `ide-plugins/nvim/bin/pi-x-ide-nvim-sidecar.cjs`; source-only changes are insufficient for installed Neovim users.
+- Ship the regenerated `plugins/nvim/bin/pi-x-ide-nvim-sidecar.cjs`; source-only changes are insufficient for installed Neovim users.
 - No migration, user action, schema regeneration, configuration change, or protocol negotiation is necessary.
 - VS Code, Neovim, and JetBrains refresh every 15 minutes while active. This is 96 local atomic rewrites per active producer per day.
 - External deletion can remain visible until the next heartbeat, approximately 15 minutes under normal scheduling.

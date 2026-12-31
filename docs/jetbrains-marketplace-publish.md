@@ -1,6 +1,6 @@
 # 发布 JetBrains 插件到 Marketplace
 
-这篇笔记记录如何把 `ide-plugins/jetbrains` 下的 Pi x IDE 插件签名并发布到 [JetBrains Marketplace](https://plugins.jetbrains.com/)，以及如何让 GitHub Actions 在 release 时自动发布后续版本。
+这篇笔记记录如何把 `plugins/jetbrains` 下的 Pi x IDE 插件签名并发布到 [JetBrains Marketplace](https://plugins.jetbrains.com/)，以及如何让 GitHub Actions 在 release 时自动发布后续版本。
 
 插件标识：
 
@@ -69,7 +69,7 @@ openssl req -key private_encrypted.pem -new -x509 -days 3650 -out chain.crt
 - 证书链是公开的，泄露无所谓；私钥 + 密码是机密。
 - 这把私钥的生命周期 = 插件的生命周期，**跨所有版本复用同一把**。
 
-> 仓库的 `ide-plugins/jetbrains/.gitignore` 已经忽略 `*.pem`、`*.crt`、`*.key`，避免误提交。但仍建议把密钥文件放到仓库目录之外。
+> 仓库的 `plugins/jetbrains/.gitignore` 已经忽略 `*.pem`、`*.crt`、`*.key`，避免误提交。但仍建议把密钥文件放到仓库目录之外。
 
 ## 2. 本地签名出 zip
 
@@ -107,7 +107,7 @@ signing {
 如果不用 task，也可以手动设变量后直接跑 gradle（效果等价）：
 
 ```bash
-cd ide-plugins/jetbrains
+cd plugins/jetbrains
 export CERTIFICATE_CHAIN="$(cat /path/to/chain.crt)"
 export PRIVATE_KEY="$(cat /path/to/private_encrypted.pem)"
 export PRIVATE_KEY_PASSWORD='你的私钥密码'
@@ -117,7 +117,7 @@ export PRIVATE_KEY_PASSWORD='你的私钥密码'
 签名后的 zip 在：
 
 ```text
-ide-plugins/jetbrains/build/distributions/pi-x-ide-jetbrains-<version>.zip
+plugins/jetbrains/build/distributions/pi-x-ide-jetbrains-<version>.zip
 ```
 
 > 注意：`mise run package:jetbrains` 跑的是 `buildPlugin`，产出的是**未签名** zip。要签名版必须单独跑 `signPlugin`（它会先 `buildPlugin` 再签名），且环境变量要先设好。
@@ -247,7 +247,7 @@ Settings -> Secrets and variables -> Actions -> New repository secret
       exit 0
     fi
 
-    cd ide-plugins/jetbrains && ./gradlew publishPlugin
+    cd plugins/jetbrains && ./gradlew publishPlugin
 ```
 
 这个设计保证：在 secret 配齐之前（含完成首次手动上传之前），CI 不会因为缺 token 而失败，只会跳过 Marketplace 发布、照常把 zip 传到 GitHub Release。
@@ -259,7 +259,7 @@ Settings -> Secrets and variables -> Actions -> New repository secret
 ```json
 {
   "type": "generic",
-  "path": "ide-plugins/jetbrains/gradle.properties"
+  "path": "plugins/jetbrains/gradle.properties"
 }
 ```
 

@@ -32,7 +32,7 @@ src/
   shared/   protocol, hand-rolled schema, errors, lock-file, ide-server, config
   pi/       extension entry, connection, discovery, zed, install, UI, commands
   nvim/     Neovim sidecar (JSON lines + WebSocket)
-ide-plugins/
+plugins/
   vscode/   imports @shared/* (protocol, format, errors, ide-server, lock-file)
   jetbrains/ out of scope
   nvim/     out of scope for Effect rewrite
@@ -83,7 +83,7 @@ Prefer subpath imports for tree-shaking in the VS Code bundle.
 
 ### Bundle rule
 
-- After any change imported by `ide-plugins/vscode` via `@shared/*`, measure `ide-plugins/vscode/out/extension.js` size.
+- After any change imported by `plugins/vscode` via `@shared/*`, measure `plugins/vscode/out/extension.js` size.
 - If VSIX/js grows >10% vs baseline on main, split decode runtime Pi-side and keep light type guards in shared (documented escape hatch in Phase 2).
 
 ---

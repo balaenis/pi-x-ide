@@ -19,9 +19,9 @@ function readJson<T>(path: string): Promise<T> {
 }
 
 void test("winc plugin manifest runs a bundled executable without Node.js", async () => {
-  const manifest = await readJson<WincManifest>("ide-plugins/winc/plugin.json");
-  const english = await readJson<Record<string, string>>("ide-plugins/winc/locales/en-US.json");
-  const chinese = await readJson<Record<string, string>>("ide-plugins/winc/locales/zh-CN.json");
+  const manifest = await readJson<WincManifest>("plugins/winc/plugin.json");
+  const english = await readJson<Record<string, string>>("plugins/winc/locales/en-US.json");
+  const chinese = await readJson<Record<string, string>>("plugins/winc/locales/zh-CN.json");
 
   assert.equal(manifest.requires, undefined);
   assert.deepEqual(manifest.main.command, {

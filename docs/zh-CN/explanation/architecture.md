@@ -65,9 +65,9 @@ Zed 是例外：它没有插件，Pi 直接读取 Zed 的本地状态数据库�
 
 由于 Neovim 无法承载 WebSocket 服务器，Lua 插件会 spawn 一个 sidecar 进程（`src/nvim/sidecar.ts`），由它持有服务器和 lock file。插件通过 Neovim autocmd（`CursorMoved`、`BufEnter`、visual 模式 mark）捕获选区，去抖后把 JSON 消息写入 sidecar 的 stdin。sidecar 再以 JSON-RPC 通知广播给 Pi。
 
-sidecar 的解析顺序（`ide-plugins/nvim/lua/pi_x_ide/download.lua`）：
+sidecar 的解析顺序（`plugins/nvim/lua/pi_x_ide/download.lua`）：
 
-1. `ide-plugins/nvim/bin/` 中的平台二进制。
+1. `plugins/nvim/bin/` 中的平台二进制。
 2. 从 GitHub Releases 下载并缓存、经 SHA256 校验的二进制。
 3. 回退到 Node.js 脚本（`pi-x-ide-nvim-sidecar.cjs`）。
 
@@ -84,7 +84,7 @@ Pi 直接读取 Zed 的状态数据库（`packages/pi/src/zed.ts`）。每次轮
 
 ### Winc 代码插件
 
-Winc 不让插件代码进入编辑器进程。代码插件是子进程，使用与 LSP 相同的 `Content-Length` 分帧，通过 stdin/stdout 与 Winc 交换 JSON-RPC 消息。`ide-plugins/winc/`（由 `src/winc/` 打包）就是这样的子进程：它从 Winc 接收文档和选区事件，并持有与其他集成相同的带认证 WebSocket 服务器。
+Winc 不让插件代码进入编辑器进程。代码插件是子进程，使用与 LSP 相同的 `Content-Length` 分帧，通过 stdin/stdout 与 Winc 交换 JSON-RPC 消息。`plugins/winc/`（由 `src/winc/` 打包）就是这样的子进程：它从 Winc 接收文档和选区事件，并持有与其他集成相同的带认证 WebSocket 服务器。
 
 插件发送 `winc/watchSelection`，并把 Winc 从 1 起计数、按 Unicode 标量计列的 line/column 转换为 Pi 的 0 基行号和 UTF-16 character 偏移。缓存文档版本与选区事件不符时，或者用户触发附加动作时，插件用 `winc/getEditor` 请求最新快照。
 

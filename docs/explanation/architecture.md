@@ -80,9 +80,9 @@ plugin captures selections via Neovim autocmds (`CursorMoved`, `BufEnter`,
 visual-mode marks), debounces them, and writes JSON messages to the sidecar's
 stdin. The sidecar broadcasts them as JSON-RPC notifications to Pi.
 
-The sidecar is resolved in this order (`ide-plugins/nvim/lua/pi_x_ide/download.lua`):
+The sidecar is resolved in this order (`plugins/nvim/lua/pi_x_ide/download.lua`):
 
-1. A platform binary bundled in `ide-plugins/nvim/bin/`.
+1. A platform binary bundled in `plugins/nvim/bin/`.
 2. A cached binary downloaded from GitHub Releases, verified by SHA256.
 3. A fallback Node.js script (`pi-x-ide-nvim-sidecar.cjs`).
 
@@ -106,7 +106,7 @@ Pi reads Zed's state database directly (`packages/pi/src/zed.ts`). On each poll 
 
 Winc never runs plugin code in the editor process. A code plugin is a child
 process that exchanges JSON-RPC messages with Winc over stdin/stdout using
-LSP-style `Content-Length` framing. The Winc plugin in `ide-plugins/winc/`
+LSP-style `Content-Length` framing. The Winc plugin in `plugins/winc/`
 (bundled from `src/winc/`) is that child process: it receives document and
 selection events from Winc and hosts the same authenticated WebSocket server as
 the other integrations.

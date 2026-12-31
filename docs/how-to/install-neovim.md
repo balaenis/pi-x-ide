@@ -17,11 +17,11 @@ fallback.
 {
   "balaenis/pi-x-ide",
   build = function(plugin)
-    vim.opt.rtp:prepend(plugin.dir .. "/ide-plugins/nvim")
+    vim.opt.rtp:prepend(plugin.dir .. "/plugins/nvim")
     require("pi_x_ide.download").run({ refresh = true })
   end,
   init = function(plugin)
-    vim.opt.rtp:prepend(plugin.dir .. "/ide-plugins/nvim")
+    vim.opt.rtp:prepend(plugin.dir .. "/plugins/nvim")
   end,
   main = "pi_x_ide",
   opts = {
@@ -38,7 +38,7 @@ fallback.
 ## Install as a native package
 
 ```vim
-set runtimepath+=/path/to/pi-x-ide/ide-plugins/nvim
+set runtimepath+=/path/to/pi-x-ide/plugins/nvim
 lua require("pi_x_ide").setup({ keymap = "<leader>pa" })
 ```
 
@@ -105,7 +105,7 @@ require("pi_x_ide").setup({
 
 The plugin resolves the sidecar in this order:
 
-1. A platform binary bundled in `ide-plugins/nvim/bin/`.
+1. A platform binary bundled in `plugins/nvim/bin/`.
 2. A cached binary downloaded from GitHub Releases, verified by SHA256.
 3. A fallback Node.js script (`pi-x-ide-nvim-sidecar.cjs`).
 
@@ -131,7 +131,7 @@ If the widget never appears, the sidecar likely failed to start.
 
    ```lua
    require("pi_x_ide").setup({
-     sidecar_cmd = { "node", "/path/to/pi-x-ide/ide-plugins/nvim/bin/pi-x-ide-nvim-sidecar.cjs" },
+     sidecar_cmd = { "node", "/path/to/pi-x-ide/plugins/nvim/bin/pi-x-ide-nvim-sidecar.cjs" },
    })
    ```
 

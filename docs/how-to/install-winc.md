@@ -32,7 +32,7 @@ dist/winc-plugin/pi-x-ide-winc-<platform>-<arch>.zip
 ```
 
 It also places the current host's executable in
-`ide-plugins/winc/.winc-bin/pi-x-ide-winc` (`.exe` on Windows). To build every
+`plugins/winc/.winc-bin/pi-x-ide-winc` (`.exe` on Windows). To build every
 supported target, run `mise run package:winc-plugin:all`. Supported targets are
 `macos-arm64`, `macos-x64`, `linux-arm64`, `linux-x64`, `windows-arm64`, and
 `windows-x64`.
@@ -49,7 +49,7 @@ supported target, run `mise run package:winc-plugin:all`. Supported targets are
    and read files in the current workspace.
 
 For plugin development, **Load Development Plugin** can load
-`ide-plugins/winc` in place after `mise run package:winc-plugin` has populated
+`plugins/winc` in place after `mise run package:winc-plugin` has populated
 its `.winc-bin` directory.
 
 Winc does not start the plugin process when you enable it. The process starts

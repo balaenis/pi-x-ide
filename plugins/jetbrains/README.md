@@ -16,7 +16,7 @@ The build downloads the configured IntelliJ IDEA target automatically. To reuse 
 From the repository root:
 
 ```bash
-cd ide-plugins/jetbrains
+cd plugins/jetbrains
 ./gradlew runIde
 ```
 
@@ -29,14 +29,14 @@ Open a local project in the sandbox IDE. The plugin starts a local WebSocket ser
 ## Package for Manual Installation
 
 ```bash
-cd ide-plugins/jetbrains
+cd plugins/jetbrains
 ./gradlew buildPlugin
 ```
 
 The plugin ZIP is produced under:
 
 ```text
-ide-plugins/jetbrains/build/distributions/
+plugins/jetbrains/build/distributions/
 ```
 
 Install it manually from JetBrains IDEs via **Settings | Plugins | ⚙ | Install Plugin from Disk...**.
@@ -45,7 +45,7 @@ Install it manually from JetBrains IDEs via **Settings | Plugins | ⚙ | Install
 
 1. Run the sandbox IDE:
    ```bash
-   cd ide-plugins/jetbrains && ./gradlew runIde
+   cd plugins/jetbrains && ./gradlew runIde
    ```
 2. Open this repository as the sandbox project.
 3. Start Pi from the same repository directory:

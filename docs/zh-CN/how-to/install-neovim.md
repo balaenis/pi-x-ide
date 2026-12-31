@@ -14,11 +14,11 @@ Neovim 支持由一个 Lua 插件加一个 **sidecar** 进程组成。插件观�
 {
   "balaenis/pi-x-ide",
   build = function(plugin)
-    vim.opt.rtp:prepend(plugin.dir .. "/ide-plugins/nvim")
+    vim.opt.rtp:prepend(plugin.dir .. "/plugins/nvim")
     require("pi_x_ide.download").run({ refresh = true })
   end,
   init = function(plugin)
-    vim.opt.rtp:prepend(plugin.dir .. "/ide-plugins/nvim")
+    vim.opt.rtp:prepend(plugin.dir .. "/plugins/nvim")
   end,
   main = "pi_x_ide",
   opts = {
@@ -32,7 +32,7 @@ Neovim 支持由一个 Lua 插件加一个 **sidecar** 进程组成。插件观�
 ## 作为原生 package 安装
 
 ```vim
-set runtimepath+=/path/to/pi-x-ide/ide-plugins/nvim
+set runtimepath+=/path/to/pi-x-ide/plugins/nvim
 lua require("pi_x_ide").setup({ keymap = "<leader>pa" })
 ```
 
@@ -96,7 +96,7 @@ require("pi_x_ide").setup({
 
 插件按以下顺序解析 sidecar：
 
-1. `ide-plugins/nvim/bin/` 中的平台二进制。
+1. `plugins/nvim/bin/` 中的平台二进制。
 2. 从 GitHub Releases 下载并缓存、经 SHA256 校验的二进制。
 3. 回退到 Node.js 脚本（`pi-x-ide-nvim-sidecar.cjs`）。
 
@@ -119,7 +119,7 @@ sidecar 为何存在见 [架构](../explanation/architecture.md#neovim-sidecar)�
 
    ```lua
    require("pi_x_ide").setup({
-     sidecar_cmd = { "node", "/path/to/pi-x-ide/ide-plugins/nvim/bin/pi-x-ide-nvim-sidecar.cjs" },
+     sidecar_cmd = { "node", "/path/to/pi-x-ide/plugins/nvim/bin/pi-x-ide-nvim-sidecar.cjs" },
    })
    ```
 

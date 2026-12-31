@@ -5,8 +5,8 @@ import { spawn } from "node:child_process";
 import * as esbuild from "esbuild";
 
 const production = process.argv.includes("--production");
-const cjsOutfile = "ide-plugins/nvim/bin/pi-x-ide-nvim-sidecar.cjs";
-const outdir = "ide-plugins/nvim/bin";
+const cjsOutfile = "plugins/nvim/bin/pi-x-ide-nvim-sidecar.cjs";
+const outdir = "plugins/nvim/bin";
 /** TypeScript CLI entry point (used for both CJS bundle and direct binary compilation). */
 const entryPoint = "src/nvim/sidecar-cli.ts";
 

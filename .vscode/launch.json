@@ -6,8 +6,8 @@
       "type": "extensionHost",
       "request": "launch",
       "runtimeExecutable": "${execPath}",
-      "args": ["--extensionDevelopmentPath=${workspaceFolder}/ide-plugins/vscode", "${workspaceFolder}"],
-      "outFiles": ["${workspaceFolder}/ide-plugins/vscode/out/extension.js"],
+      "args": ["--extensionDevelopmentPath=${workspaceFolder}/plugins/vscode", "${workspaceFolder}"],
+      "outFiles": ["${workspaceFolder}/plugins/vscode/out/extension.js"],
       "preLaunchTask": "mise: build"
     }
   ]

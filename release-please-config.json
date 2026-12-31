@@ -1,16 +1,16 @@
 {
   "packages": {
     ".": {
-      "exclude-paths": ["ide-plugins/nvim", "packages/pi-roam", "scripts/build-roam-client.mjs"],
+      "exclude-paths": ["plugins/nvim", "packages/pi-roam", "scripts/build-roam-client.mjs"],
       "extra-files": [
         {
           "type": "json",
-          "path": "ide-plugins/vscode/package.json",
+          "path": "plugins/vscode/package.json",
           "jsonpath": "$.version"
         },
         {
           "type": "generic",
-          "path": "ide-plugins/jetbrains/gradle.properties"
+          "path": "plugins/jetbrains/gradle.properties"
         },
         {
           "type": "generic",
@@ -18,7 +18,7 @@
         },
         {
           "type": "json",
-          "path": "ide-plugins/winc/plugin.json",
+          "path": "plugins/winc/plugin.json",
           "jsonpath": "$.version"
         }
       ]

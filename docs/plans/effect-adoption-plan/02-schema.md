@@ -127,7 +127,7 @@ export function decodeEditorSelectionSnapshot(input: unknown): EditorSelectionSn
 **Steps:**
 
 - [ ] Run `mise run build` (or `compile:vsix` path used by project).
-- [ ] Record `wc -c ide-plugins/vscode/out/extension.js` before/after if `schema` becomes imported by vscode (today it is not — expect ~0 delta).
+- [ ] Record `wc -c plugins/vscode/out/extension.js` before/after if `schema` becomes imported by vscode (today it is not — expect ~0 delta).
 - [ ] If a future change imports `effect-schema` into vscode paths and size grows >10%, apply escape hatch: move decode to `src/pi/` and leave boolean guards in shared.
 
 **Validation:**

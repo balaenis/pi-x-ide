@@ -26,7 +26,7 @@
   },
   "homepage": "https://github.com/balaenis/pi-x-ide#readme",
   "workspaces": [
-    "ide-plugins/vscode",
+    "plugins/vscode",
     "packages/pi",
     "packages/pi-roam"
   ],
